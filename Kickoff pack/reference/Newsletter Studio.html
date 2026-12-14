@@ -40,6 +40,10 @@
   .panel > .ph .count { color: var(--muted); font-size: 12px; }
   .panel > .pb { padding: 0; max-height: 560px; overflow: auto; }
   .panel.collapsed > .pb { display: none; }
+  .checkcols { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .checkcols > div { min-width: 0; border-right: 1px solid var(--line); }
+  .checkcols > div:last-child { border-right: 0; }
+  .checkcols h3 { margin: 0; padding: 8px 14px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--line); }
   table { border-collapse: collapse; width: 100%; }
   th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   th { position: sticky; top: 0; background: var(--sand-2); font-weight: 600; font-size: 12px; z-index: 1; }
@@ -128,6 +132,18 @@
     <div class="pb"><table><thead><tr><th>Project</th><th>Excel name(s)</th><th class="num">Units</th><th class="num">With photos</th><th>Template</th><th class="num">Project progress</th><th>Header</th><th>Checks</th></tr></thead><tbody id="tbProjects"></tbody></table></div>
   </div>
 
+  <div class="panel" id="pnlCheck">
+    <div class="ph">
+      <h2>Units check</h2><span class="count" id="checkCount"></span>
+      <span class="muted small">Excel units with no photos, and photo folders / names that are not in the Excel.</span>
+      <span style="margin-left:auto" class="row"><button class="small" id="btnCheckCsv">Download list (Excel)</button><button class="small" data-toggle="pnlCheck">Show / hide</button></span>
+    </div>
+    <div class="pb"><div class="checkcols">
+      <div><h3 id="hNoPhotos">In the Excel, no photos</h3><table><thead><tr><th>Unit</th><th>Project</th><th>Sheet</th></tr></thead><tbody id="tbNoPhotos"></tbody></table></div>
+      <div><h3 id="hNotInExcel">In the photos, not in the Excel</h3><table><thead><tr><th>Name</th><th class="num">Photos</th><th>Where</th></tr></thead><tbody id="tbNotInExcel"></tbody></table></div>
+    </div></div>
+  </div>
+
   <div class="panel collapsed" id="pnlFolders">
     <div class="ph">
       <h2>Photo folders</h2><span class="count" id="folderCount"></span>
@@ -211,7 +227,7 @@
    Runs in Microsoft Edge / Google Chrome (File System Access API).
    ===================================================================== */
 
-const VERSION = '1.0';
+const VERSION = '1.0.1';
 const FALLBACK_CONFIG = { version: 1, defaultTemplate: 'Default template.pptx', projects: [] };
 const IMG_EXT = /\.(jpe?g|png|webp)$/i;
 const SKIP_EXT = /\.(heic|heif|cr2|cr3|nef|arw|dng|raw|tif|tiff)$/i;
@@ -659,21 +675,31 @@ function rebuild() {
   }
   const loose = new Map(); for (const u of state.units.values()) loose.set(u.loose, loose.has(u.loose) ? null : u.key);
   const match = name => { const k = ukey(name); if (state.units.has(k)) return k; const l = loose.get(ukeyLoose(name)); return l || null; };
+  // One photo for several units: "NB-064A-B" (also "NB-064A&B", "NB-064 A,B", "NB-064A-B-C")
+  // means NB-064A and NB-064B. Units the Excel does not have are skipped.
+  const matchMany = name => {
+    const one = match(name); if (one) return [one];
+    const m = /^(.*?\d)[\s_.-]*([a-z])((?:\s*[-&,+_]\s*[a-z])+)$/i.exec(String(name ?? '').trim());
+    if (!m) return [];
+    const letters = [m[2], ...m[3].match(/[a-z]/gi)];
+    return [...new Set(letters.map(l => match(m[1] + l)).filter(Boolean))];
+  };
 
   // attach photos
   for (const g of state.groups.values()) {
-    g.unitKey = null; g.auto = false; g.fileMatches = 0;
+    g.unitKey = null; g.unitKeys = []; g.auto = false; g.fileMatches = 0; g.looseFiles = [];
     const manual = state.assign[g.dir];
-    if (manual && state.units.has(manual)) { g.unitKey = manual; }
+    if (manual && state.units.has(manual)) { g.unitKeys = [manual]; }
     else {
       const segs = g.dir.split('/').filter(Boolean);
-      for (let i = segs.length - 1; i >= 0 && !g.unitKey; i--) { const k = match(segs[i]); if (k) { g.unitKey = k; g.auto = true; } }
+      for (let i = segs.length - 1; i >= 0 && !g.unitKeys.length; i--) { const ks = matchMany(segs[i]); if (ks.length) { g.unitKeys = ks; g.auto = true; } }
     }
-    if (g.unitKey) { state.units.get(g.unitKey).photos.push(...g.photos); continue; }
+    g.unitKey = g.unitKeys[0] || null;
+    if (g.unitKey) { for (const k of g.unitKeys) state.units.get(k).photos.push(...g.photos); continue; }
     // flat folders: try file-name prefixes like "GV-63_1.jpg" (output of the old renamer)
     for (const ph of g.photos) {
       const stem = ph.name.replace(/\.[^.]+$/, '').replace(/[\s_-]*\(?\d{1,3}\)?$/, '');
-      const k = match(stem); if (k) { state.units.get(k).photos.push(ph); g.fileMatches++; }
+      const ks = matchMany(stem); for (const k of ks) state.units.get(k).photos.push(ph); if (ks.length) g.fileMatches++; else g.looseFiles.push(ph);
     }
   }
   for (const u of state.units.values()) {
@@ -709,7 +735,52 @@ function included(u) {
 }
 
 /* -------------------------------------------------------------- render */
-function renderAll() { renderProjects(); renderFolders(); renderUnits(); updateGenerate(); }
+function renderAll() { renderProjects(); renderCheck(); renderFolders(); renderUnits(); updateGenerate(); }
+
+/* Units check: Excel units with no photos; photo folders / names that match no Excel unit. */
+function checkLists() {
+  const noPhotos = [...state.units.values()].filter(u => !u.photos.length)
+    .sort((a, b) => natCmp(a.project.name, b.project.name) || natCmp(a.code, b.code));
+  const notInExcel = [];
+  for (const g of [...state.groups.values()].sort((a, b) => natCmp(a.dir, b.dir))) {
+    if (g.unitKey) continue;
+    const name = g.dir.split('/').filter(Boolean).pop() || '(top folder)';
+    if (!g.fileMatches) { notInExcel.push({ name, photos: g.photos.length, where: g.dir || '(top folder)' }); continue; }
+    // a flat folder named by photo: list each photo name that matched nothing
+    const byStem = new Map();
+    for (const ph of g.looseFiles || []) {
+      const stem = ph.name.replace(/\.[^.]+$/, '').replace(/[\s_-]*\(?\d{1,3}\)?$/, '') || ph.name;
+      byStem.set(stem, (byStem.get(stem) || 0) + 1);
+    }
+    for (const [stem, n] of byStem) notInExcel.push({ name: stem, photos: n, where: g.dir || '(top folder)' });
+  }
+  return { noPhotos, notInExcel };
+}
+function renderCheck() {
+  const haveUnits = state.units.size > 0, havePhotos = state.groups.size > 0;
+  const { noPhotos, notInExcel } = checkLists();
+  $('hNoPhotos').textContent = `In the Excel, no photos (${haveUnits && havePhotos ? noPhotos.length : '–'})`;
+  $('hNotInExcel').textContent = `In the photos, not in the Excel (${haveUnits && havePhotos ? notInExcel.length : '–'})`;
+  $('checkCount').textContent = haveUnits && havePhotos
+    ? (noPhotos.length || notInExcel.length ? `${noPhotos.length + notInExcel.length} to look at` : 'every unit has photos and every folder matched')
+    : '';
+  const wait = `<tr><td colspan="3" class="muted" style="padding:14px">Choose the Excel file and the photos folder.</td></tr>`;
+  const none = t => `<tr><td colspan="3" class="muted" style="padding:14px">${t}</td></tr>`;
+  if (!haveUnits || !havePhotos) { $('tbNoPhotos').innerHTML = wait; $('tbNotInExcel').innerHTML = wait; return; }
+  $('tbNoPhotos').innerHTML = noPhotos.map(u => `<tr><td><b>${esc(u.code)}</b></td><td>${esc(u.project.name)}</td><td class="muted small">${esc(u.sheet || '')}</td></tr>`).join('') || none('Every unit in the Excel has photos.');
+  $('tbNotInExcel').innerHTML = notInExcel.map(r => `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.photos}</td><td class="muted small">${esc(r.where)}</td></tr>`).join('') || none('Every photo folder matched a unit in the Excel.');
+}
+function downloadCheck() {
+  const { noPhotos, notInExcel } = checkLists();
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['List', 'Unit / name', 'Project', 'Photos', 'Sheet / folder']];
+  for (const u of noPhotos) rows.push(['In the Excel, no photos', u.code, u.project.name, 0, u.sheet || '']);
+  for (const r of notInExcel) rows.push(['In the photos, not in the Excel', r.name, '', r.photos, r.where]);
+  const csv = '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'Units check.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 
 function renderProjects() {
   const used = new Map();
@@ -770,7 +841,7 @@ function renderFolders() {
       for (const u of unitKeys) { const d = levenshtein(last, u.loose); if (d < bd) { bd = d; best = u; } }
       if (best && bd <= Math.max(2, Math.round(last.length * 0.34))) sugg = `<button class="small" data-assign="${esc(g.dir)}" data-unit="${esc(best.key)}">Use ${esc(best.code)}?</button>`;
     }
-    const st = g.unitKey ? `<span class="badge b-ok">${esc(state.units.get(g.unitKey).code)}</span>${g.auto ? '' : ' <span class="small muted">(manual)</span>'}`
+    const st = g.unitKey ? `<span class="badge b-ok">${g.unitKeys.map(k => esc(state.units.get(k).code)).join(' + ')}</span>${g.auto ? '' : ' <span class="small muted">(manual)</span>'}`
       : g.fileMatches ? `<span class="badge b-warn">${g.fileMatches} of ${g.photos.length} by file name</span>` : '<span class="badge b-bad">not matched</span>';
     return `<tr><td><img class="thumb" data-path="${esc(g.photos[0].path)}"></td>
       <td>${esc(g.dir || '(top folder)')}</td><td class="num">${g.photos.length}</td><td>${st}</td>
@@ -1124,6 +1195,7 @@ function wire() {
   $('fileExcel').onchange = e => { const f = e.target.files[0]; if (f) onExcel(f); e.target.value = ''; };
   $('selSheet').onchange = e => { state.sheetChoice = e.target.value; rebuild(); };
   $('btnSaveCfg').onclick = saveConfig;
+  $('btnCheckCsv').onclick = downloadCheck;
   $('inSearch').oninput = e => { state.search = e.target.value; renderUnits(); };
   $('btnGenerate').onclick = () => generate().catch(e => { console.error(e); log('✘ ' + e.message, 'e'); state.running = false; updateGenerate(); });
   $('btnStop').onclick = () => { state.stop = true; };

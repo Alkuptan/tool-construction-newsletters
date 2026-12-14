@@ -41,3 +41,37 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
         run: pnpm exec opennextjs-cloudflare build
+
+  # The role matrix in the real database (RLS) and the screens, against a
+  # local Supabase started on the runner (the same stack a laptop gets):
+  # migrations applied from scratch, the seed's fake dev users, and the 15
+  # reference templates.
+  database-and-screens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Only what the tests use: database, API, auth, storage.
+      - name: start the local database
+        run: pnpm exec supabase start -x edge-runtime,functions,analytics,vector,realtime,imgproxy,studio
+      # The local stack's own keys: fixed, public development values.
+      - name: write the local config
+        run: |
+          eval "$(pnpm exec supabase status -o env 2>/dev/null)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            echo "NEXT_PUBLIC_SITE_URL=http://localhost:3100"
+          } > .env.local
+      - run: pnpm load-templates
+      - name: role matrix in the database
+        run: pnpm test:rls
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: screen tests
+        run: pnpm e2e --trace off

@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/link";
 import { currentUser } from "@/lib/supabase/dal";
 import { SHELL_CONFIG } from "@/components/shell/nav-config";
 import { Nav } from "@/components/shell/nav";
 import { MobileNav } from "@/components/shell/mobile-nav";
 import { UserMenu } from "@/components/shell/user-menu";
+import { ScreenAge } from "@/components/shell/screen-age";
+import { WaitTurn } from "@/components/wait-turn";
 
 /**
  * THE auth gate. Every route in the (app) group renders inside this layout,
@@ -19,11 +21,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex h-dvh flex-col">
+      <WaitTurn />
       <header className="flex h-16 shrink-0 items-center justify-between border-b px-4 md:px-6">
         <Link href="/" className="font-heading text-base font-semibold">
           {SHELL_CONFIG.toolName}
         </Link>
-        <UserMenu name={user.full_name} email={user.email} role={user.role} />
+        <div className="flex items-center gap-4">
+          <ScreenAge />
+          <UserMenu name={user.full_name} email={user.email} role={user.role} />
+        </div>
       </header>
       <div className="flex flex-1 overflow-hidden">
         <aside className="hidden w-60 shrink-0 overflow-y-auto border-r md:block">
