@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { checkLists, checkListsCsv, matchFolders, photoStem } from "@/lib/import/photo-match";
+import {
+  checkLists,
+  checkListsCsv,
+  matchFolders,
+  photoStem,
+  resolveUnitCodes,
+} from "@/lib/import/photo-match";
 
 const units = [
   { id: "a", unit_code: "NB-064A", project: "New Bay" },
@@ -73,5 +79,16 @@ describe("units check", () => {
     expect(csv.startsWith("﻿")).toBe(true);
     expect(csv).toContain('"In the photos, not in the Excel","Mystery","","2","Mystery"');
     expect(csv).toContain('"In the Excel, no photos","AI 101","Art Island","0",""');
+  });
+});
+
+describe("unit codes typed by hand", () => {
+  it("matches loosely, expands shared names and lists the unknown ones", () => {
+    expect(resolveUnitCodes("GV63, NB-064A-B; nope\n ai101", units)).toEqual({
+      unitIds: ["g", "a", "b", "x"],
+      unknown: ["nope"],
+    });
+    expect(resolveUnitCodes("NB-064 A,B", units).unitIds).toEqual(["a", "b"]);
+    expect(resolveUnitCodes("  ", units)).toEqual({ unitIds: [], unknown: [] });
   });
 });

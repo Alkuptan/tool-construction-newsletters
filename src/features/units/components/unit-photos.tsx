@@ -2,14 +2,15 @@
 
 // The unit page's photos: which photo fills Image 1, Image 2, … (clicking a
 // frame that another photo holds swaps them), take a photo off the unit, or
-// add photos for this unit only.
+// add photos for this unit only, or also use a photo for other units.
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, Link2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { formatDay } from "@/lib/format";
-import { removePhotoFromUnit, setPhotoSlot } from "../actions";
+import { linkPhotoToUnits, removePhotoFromUnit, setPhotoSlot } from "../actions";
 import { PHOTO_TYPES, uploadPhotos, type UploadSettings } from "./uploader";
 
 export type PhotoView = {
@@ -30,6 +31,7 @@ export function UnitPhotos({
   frames,
   canWork,
   uploadSettings,
+  unitCodes = [],
 }: {
   unitId: string;
   unitCode: string;
@@ -39,11 +41,33 @@ export function UnitPhotos({
   frames: number[];
   canWork: boolean;
   uploadSettings: UploadSettings | null;
+  /** the open cycle's other unit codes, offered while typing */
+  unitCodes?: string[];
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [isPending, startTransition] = useTransition();
   const [uploading, setUploading] = useState<string | null>(null);
+  const [linking, setLinking] = useState<string | null>(null);
+  const [codes, setCodes] = useState("");
+
+  function link(photo: PhotoView) {
+    startTransition(async () => {
+      const res = await linkPhotoToUnits({ photoId: photo.id, codes });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      const { linked, unknown } = res.data;
+      if (linked.length) toast.success(`${photo.fileName} is now also on ${linked.join(", ")}.`);
+      if (unknown.length) toast.error(`No unit in this cycle called ${unknown.join(", ")}.`);
+      if (!unknown.length) {
+        setLinking(null);
+        setCodes("");
+      }
+      router.refresh();
+    });
+  }
 
   function setSlot(photoId: string, slot: number | null) {
     startTransition(async () => {
@@ -148,7 +172,41 @@ export function UnitPhotos({
                       Image {n}
                     </Button>
                   ))}
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    disabled={isPending}
+                    onClick={() => {
+                      setLinking(linking === p.id ? null : p.id);
+                      setCodes("");
+                    }}
+                    aria-expanded={linking === p.id}
+                  >
+                    <Link2 /> Also use for…
+                  </Button>
                 </div>
+              ) : null}
+              {canWork && linking === p.id ? (
+                <form
+                  className="flex gap-1 pt-1"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    link(p);
+                  }}
+                >
+                  <Input
+                    autoFocus
+                    aria-label={`Other units for ${p.fileName}`}
+                    placeholder="Unit codes, e.g. NB-064A, GV-63"
+                    value={codes}
+                    onChange={(e) => setCodes(e.target.value)}
+                    list="unit-codes"
+                    className="h-7 text-xs"
+                  />
+                  <Button size="xs" type="submit" disabled={isPending || !codes.trim()}>
+                    Add
+                  </Button>
+                </form>
               ) : null}
             </figcaption>
           </figure>
@@ -157,6 +215,15 @@ export function UnitPhotos({
           <p className="col-span-full text-sm text-muted-foreground">No photos yet.</p>
         ) : null}
       </div>
+      {canWork ? (
+        <datalist id="unit-codes">
+          {unitCodes
+            .filter((c) => c !== unitCode)
+            .map((c) => (
+              <option key={c} value={c} />
+            ))}
+        </datalist>
+      ) : null}
       {canWork && uploadSettings ? (
         <div className="flex items-center gap-3">
           <Button variant="outline" onClick={() => input.current?.click()} disabled={!!uploading}>

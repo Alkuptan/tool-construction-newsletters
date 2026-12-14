@@ -160,3 +160,25 @@ export function checkListsCsv(lists: CheckLists): string {
     rows.push(["In the photos, not in the Excel", r.name, "", r.photos, r.where]);
   return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
 }
+
+/**
+ * Unit codes typed by hand (comma, semicolon or new line between them) → the
+ * cycle's units, matched like folder names: `GV63` = `GV-63`, `NB-064A-B` =
+ * both units. Codes that match nothing are returned to show the user.
+ */
+export function resolveUnitCodes(
+  text: string,
+  units: MatchUnit[],
+): { unitIds: string[]; unknown: string[] } {
+  const { matchMany } = makeMatcher(units);
+  const unitIds = new Set<string>();
+  const unknown: string[] = [];
+  for (const part of String(text ?? "").split(/[;\n]|,(?=\s*[a-z]{2,})/i)) {
+    const code = part.trim();
+    if (!code) continue;
+    const ids = matchMany(code);
+    if (ids.length) ids.forEach((i) => unitIds.add(i));
+    else unknown.push(code);
+  }
+  return { unitIds: [...unitIds], unknown };
+}

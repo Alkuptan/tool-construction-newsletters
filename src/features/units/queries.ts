@@ -151,3 +151,21 @@ export async function pptxLink(storagePath: string): Promise<string | null> {
   if (error) return null;
   return data.signedUrl;
 }
+
+/** The cycle's unit codes (offered when linking a photo to other units). */
+export async function listUnitCodes(cycle: Cycle): Promise<string[]> {
+  const supabase = await createClient();
+  const codes: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("cycle_units")
+      .select("unit_code")
+      .eq("cycle_id", cycle.id)
+      .eq("removed", false)
+      .order("unit_code")
+      .range(from, from + 999);
+    if (error) throw error;
+    codes.push(...data.map((d) => d.unit_code));
+    if (data.length < 1000) return codes;
+  }
+}

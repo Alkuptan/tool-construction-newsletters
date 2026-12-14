@@ -29,6 +29,12 @@ export const setSlotSchema = z.object({
 
 export const unlinkPhotoSchema = z.object({ unitId: id, photoId: id });
 
+/** Also use a photo for other units, typed as unit codes. */
+export const linkPhotoSchema = z.object({
+  photoId: id,
+  codes: z.string().trim().min(1, "Type at least one unit code.").max(2000),
+});
+
 export const unitIdsSchema = z.object({
   unitIds: z.array(id).min(1, "Choose at least one unit.").max(1000),
 });
