@@ -89,4 +89,29 @@ buckets).
   download one and a ZIP, viewer limits). All 15 reference templates filled
   and opened with a PowerPoint reader; one rendered to check the photos.
 
-Next: batch 3 — converted PDF/JPEG, approval, clients, Outlook drafts.
+## 2026-12-14 — Batch three: converted files, approval, clients, Outlook drafts
+
+Plan: `docs/plans/003-convert-approve-send.md`. Migration 0009.
+
+- **Converting:** the newsletters ZIP now carries `Convert to PDF and JPEG.bat`
+  (the v1.0 converter, real PowerPoint on a laptop). **Converted files**
+  (admin, client relations): drop the PDFs and JPEGs back; they are matched
+  to units by file name and the unmatched ones are listed. A unit is
+  Converted once both files are in.
+- **Approval:** on the unit page, look at the JPEG and Approve (admin or
+  client relations; the same person may generate and approve).
+- **Clients** (admin, client relations; viewer reads): unit → owner names and
+  emails (To / CC), added one by one or from a sheet (Unit, Name, Email, Type;
+  a blank Unit continues the row above).
+- **Outlook drafts:** one `.eml` per unit (or a ZIP): To the unit's owners, CC
+  the CC rule, the subject and wording from Settings, the JPEG inside the
+  email and the PDF attached. Then **Mark sent** (with the date). A Sent
+  newsletter is locked; only the admin can re-open it (back to Approved).
+- Regenerating clears the converted files and the approval.
+- Fixed: Image 1 / 2 are now chosen once a whole upload has finished, so the
+  first photo by name is always Image 1 however the uploads overlap.
+- Checked: 112 unit tests, 22 database role checks, 21 screen tests (6 new:
+  converted files, approve → draft → sent, admin-only re-open, clients sheet,
+  viewer limits, email wording).
+
+Next: archive step for the end of a cycle (trims storage), then hand-over items.

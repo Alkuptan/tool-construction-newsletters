@@ -18,7 +18,14 @@ export type UnitPhotoView = BoardUnit["photos"][number] & { url: string | null }
 export async function getUnit(
   cycle: Cycle,
   unitId: string,
-): Promise<(Omit<BoardUnit, "photos"> & { photos: UnitPhotoView[] }) | null> {
+): Promise<
+  | (Omit<BoardUnit, "photos"> & {
+      photos: UnitPhotoView[];
+      jpgUrl: string | null;
+      pdfUrl: string | null;
+    })
+  | null
+> {
   const supabase = await createClient();
   const [unit] = await loadBoard(supabase, cycle, { unitIds: [unitId] });
   if (!unit) return null;
@@ -29,9 +36,22 @@ export async function getUnit(
     if (error) throw error;
     for (const d of data ?? []) if (d.path && d.signedUrl) urls.set(d.path, d.signedUrl);
   }
+  const nl = unit.newsletter;
+  let jpgUrl: string | null = null;
+  let pdfUrl: string | null = null;
+  if (nl?.jpgPath && nl.pdfPath) {
+    const { data, error } = await supabase.storage
+      .from("newsletters")
+      .createSignedUrls([nl.jpgPath, nl.pdfPath], 3600);
+    if (error) throw error;
+    jpgUrl = data[0]?.signedUrl ?? null;
+    pdfUrl = data[1]?.signedUrl ?? null;
+  }
   return {
     ...unit,
     photos: unit.photos.map((p) => ({ ...p, url: urls.get(p.storagePath) ?? null })),
+    jpgUrl,
+    pdfUrl,
   };
 }
 

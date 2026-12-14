@@ -27,5 +27,10 @@ export async function downloadNewsletters(unitIds: string[], zipName: string): P
     for (let i = 2; name in files; i++) name = l.fileName.replace(/\.pptx$/, ` (${i}).pptx`);
     files[name] = [new Uint8Array(await r.arrayBuffer()), { level: 0 }];
   }
+  // the converter travels with the PPTX: unzip, double-click the .bat
+  for (const name of ["Convert to PDF and JPEG.bat", "tools/convert.ps1"]) {
+    const r = await fetch(`/converter/${encodeURI(name)}`);
+    if (r.ok) files[name] = [new Uint8Array(await r.arrayBuffer()), { level: 6 }];
+  }
   saveFile(new Blob([zipSync(files) as BlobPart], { type: "application/zip" }), zipName);
 }

@@ -6,12 +6,14 @@ import Link from "@/components/link";
 import { requireSessionPage } from "@/lib/supabase/dal";
 import { PageHeader } from "@/components/shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDayTime } from "@/lib/format";
+import { formatDay, formatDayTime } from "@/lib/format";
 import { formatIsoDay, formatPercent } from "@/lib/merge/text";
 import { getOpenCycle } from "@/features/cycles/queries";
 import { canSeeCycleData } from "@/features/cycles/permissions";
 import { getUnit, getUploadSettings, STAGE_LABEL } from "@/features/units/queries";
-import { canWorkCycle } from "@/features/units/permissions";
+import { canReopen, canWorkCycle } from "@/features/units/permissions";
+import { UnitJourney } from "@/features/units/components/unit-journey";
+import { ClientsManager } from "@/features/clients/components/clients-manager";
 import { StageBadge } from "@/features/units/components/units-table";
 import { UnitPhotos } from "@/features/units/components/unit-photos";
 import { UnitNewsletterButtons } from "@/features/units/components/unit-newsletter";
@@ -110,6 +112,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
             canGenerate={
               canWork &&
               unit.exportThisQuarter &&
+              unit.stage !== "sent" &&
               !!unit.template &&
               (unit.framesFilled > 0 || unit.framesNeeded === 0)
             }
@@ -127,6 +130,72 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
               {nl.framesWithoutPhoto.map((n) => `Image ${n}`).join(", ")}.
             </p>
           ) : null}
+          {nl ? (
+            <ul className="space-y-0.5 text-sm text-muted-foreground" data-testid="journey-dates">
+              {nl.convertedAt ? <li>Converted {formatDayTime(nl.convertedAt)}</li> : null}
+              {nl.approvedAt ? (
+                <li>
+                  Approved {formatDayTime(nl.approvedAt)}
+                  {nl.approvedBy ? ` by ${nl.approvedBy}` : ""}
+                </li>
+              ) : null}
+              {nl.draftAt ? <li>Outlook draft made {formatDayTime(nl.draftAt)}</li> : null}
+              {nl.sentAt ? <li>Sent {formatDay(nl.sentAt)}</li> : null}
+            </ul>
+          ) : null}
+          {unit.jpgUrl ? (
+            <div className="space-y-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- private signed link */}
+              <img
+                src={unit.jpgUrl}
+                alt={`${unit.unitCode} newsletter`}
+                className="max-h-[36rem] rounded border"
+                data-testid="converted-jpg"
+              />
+              {unit.pdfUrl ? (
+                <a
+                  href={unit.pdfUrl}
+                  className="text-sm underline underline-offset-2"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open the PDF
+                </a>
+              ) : null}
+            </div>
+          ) : nl && !nl.outOfDate && nl.stage === "generated" ? (
+            <p className="text-sm text-muted-foreground">
+              Next: download the PPTX, convert it with PowerPoint and{" "}
+              <Link href="/converted" className="underline underline-offset-2">
+                drop the PDF and JPEG back
+              </Link>
+              .
+            </p>
+          ) : null}
+          <UnitJourney
+            unitId={unit.id}
+            unitCode={unit.unitCode}
+            stage={unit.stage}
+            canWork={canWork}
+            canReopen={canReopen(user)}
+            hasClientEmail={unit.clients.some((c) => c.role === "to")}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Clients</CardTitle>
+          <CardDescription>
+            Who the Outlook draft goes to. Kept for the next quarters.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ClientsManager
+            clients={unit.clients.map((c) => ({ ...c, unitCode: unit.unitCode }))}
+            canEdit={canWork}
+            unitCode={unit.unitCode}
+          />
         </CardContent>
       </Card>
 

@@ -143,6 +143,12 @@ test("client relations swaps Image 1 / 2, generates and downloads the newsletter
   await expect(photos).toHaveCount(2);
   await expect(photos.first()).toContainText(`also ${B}`);
 
+  // by default the first photo by name is Image 1, the second Image 2
+  const first = photos.filter({ hasText: "1.jpg" });
+  await expect(first.getByRole("button", { name: "Image 1" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   // the second photo takes Image 1; the first moves to Image 2
   const second = photos.filter({ hasText: "2.jpg" });
   await second.getByRole("button", { name: "Image 1" }).click();
@@ -195,7 +201,13 @@ test("client relations generates several from the list and downloads a ZIP", asy
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^Newsletters PH-.*\.zip$/);
   const names = Object.keys(unzipSync(new Uint8Array(readFileSync(await file.path()))));
-  expect(names.sort()).toEqual([`${ONE} Newsletter.pptx`, `${B} Newsletter.pptx`].sort());
+  expect(names.filter((n) => n.endsWith(".pptx")).sort()).toEqual(
+    [`${ONE} Newsletter.pptx`, `${B} Newsletter.pptx`].sort(),
+  );
+  // the converter travels with the PPTX
+  expect(names).toEqual(
+    expect.arrayContaining(["Convert to PDF and JPEG.bat", "tools/convert.ps1"]),
+  );
 });
 
 test("viewer sees units and photos but cannot upload, choose or generate", async ({ page }) => {

@@ -31,5 +31,11 @@ export const toolSettingsSchema = z.object({
         .array(z.email("One of the CC addresses is not a valid email."))
         .max(50, "At most 50 CC addresses."),
     ),
+  emailSubject: z.string().trim().min(1, "Enter the email subject.").max(300),
+  emailBody: z
+    .string()
+    .trim()
+    .min(1, "Enter the email wording.")
+    .max(5000, "The email wording must be 5000 characters or fewer."),
 });
 export type ToolSettingsFormValues = z.input<typeof toolSettingsSchema>;

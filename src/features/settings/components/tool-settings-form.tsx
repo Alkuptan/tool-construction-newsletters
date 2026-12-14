@@ -16,6 +16,8 @@ export function ToolSettingsForm({ initial }: { initial: ToolSettings }) {
   const [quality, setQuality] = useState(String(initial.photoQuality));
   const [keepOriginals, setKeepOriginals] = useState(initial.photoKeepOriginals);
   const [cc, setCc] = useState(initial.ccEmails.join("\n"));
+  const [subject, setSubject] = useState(initial.emailSubject);
+  const [body, setBody] = useState(initial.emailBody);
   const [isPending, startTransition] = useTransition();
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -25,6 +27,8 @@ export function ToolSettingsForm({ initial }: { initial: ToolSettings }) {
       photoQuality: quality,
       photoKeepOriginals: keepOriginals,
       ccEmails: cc,
+      emailSubject: subject,
+      emailBody: body,
     };
     const parsed = toolSettingsSchema.safeParse(values);
     if (!parsed.success) {
@@ -78,6 +82,19 @@ export function ToolSettingsForm({ initial }: { initial: ToolSettings }) {
       <div className="flex flex-col gap-2">
         <Label htmlFor="cc">CC on every Outlook draft (one address per line)</Label>
         <Textarea id="cc" rows={3} value={cc} onChange={(e) => setCc(e.target.value)} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="email-subject">Email subject</Label>
+        <Input id="email-subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="email-body">Email wording</Label>
+        <Textarea id="email-body" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
+        <p className="text-xs text-muted-foreground">
+          {"{Name}"} = the clients&apos; titles and first names, {"{Unit}"}, {"{Project}"},{" "}
+          {"{Period}"}; {"{newsletter}"} = where the newsletter picture goes. The PDF is always
+          attached.
+        </p>
       </div>
       <div>
         <Button type="submit" disabled={isPending}>

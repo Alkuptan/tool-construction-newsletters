@@ -22,10 +22,16 @@ import { log } from "@/lib/log";
 import { naturalCompare } from "@/lib/merge/zip";
 import type { PhotoFrame, TemplateReport } from "@/lib/merge";
 import { canSeeCycleData } from "@/features/cycles/permissions";
-import { canWorkCycle } from "./permissions";
+import { canReopen, canWorkCycle } from "./permissions";
 import { loadBoard, newsletterFileName } from "./board";
+import { buildDraft } from "@/lib/newsletter/draft";
+import type { TablesUpdate } from "@/lib/supabase/database.types";
 import {
+  approveSchema,
+  markSentSchema,
+  recordConvertedSchema,
   recordNewsletterSchema,
+  reopenSchema,
   recordPhotoSchema,
   setSlotSchema,
   unitIdsSchema,
@@ -212,7 +218,8 @@ export async function recordPhoto(input: unknown): Promise<Result<{ photoId: str
       { onConflict: "photo_id,cycle_unit_id", ignoreDuplicates: true },
     );
     if (linkError) throw linkError;
-    await fillEmptySlots(supabase, data.unitIds);
+    // Image 1 / 2 are chosen once the whole upload is done (photosUploaded),
+    // so the first photo by name is Image 1 however the uploads overlap.
 
     return toResult({ photoId });
   } catch (err) {
@@ -220,12 +227,21 @@ export async function recordPhoto(input: unknown): Promise<Result<{ photoId: str
   }
 }
 
-/** Called once after a batch of uploads, so the screens show the new photos. */
-export async function photosUploaded(): Promise<Result<null>> {
+/**
+ * Called once after a batch of uploads: fills the units' empty frames in
+ * name order (v1.0: Image 1 = first photo) and refreshes the screens.
+ */
+export async function photosUploaded(input: unknown): Promise<Result<null>> {
   try {
     const user = await requireUser();
+    const supabase = await createClient();
+    await rateLimit(supabase, "slots", 600);
+    const { unitIds } = parse(unitIdsSchema, input);
     if (!canWorkCycle(user)) throw new ForbiddenError();
-    revalidateUnits();
+    for (let i = 0; i < unitIds.length; i += 100) {
+      await fillEmptySlots(supabase, unitIds.slice(i, i + 100));
+    }
+    revalidateUnits(unitIds);
     return toResult(null);
   } catch (err) {
     return fromError(err);
@@ -351,6 +367,10 @@ export async function prepareGeneration(
         skipped.push({ unitCode: u.unitCode, reason: "not this quarter" });
         continue;
       }
+      if (u.newsletter?.stage === "sent") {
+        skipped.push({ unitCode: u.unitCode, reason: "already sent (an admin can re-open it)" });
+        continue;
+      }
       if (!u.template) {
         skipped.push({ unitCode: u.unitCode, reason: "no template version" });
         continue;
@@ -433,6 +453,12 @@ export async function recordNewsletter(input: unknown): Promise<Result<null>> {
 
     const [unit] = await loadBoard(supabase, cycle, { unitIds: [data.unitId] });
     if (!unit) throw new NotFoundError("That unit is not in this cycle any more.");
+    if (unit.newsletter?.stage === "sent") {
+      throw new ValidationError(
+        null,
+        `${unit.unitCode} was already sent. An admin can re-open it.`,
+      );
+    }
     if (unit.template?.versionId !== data.templateVersionId) {
       throw new ValidationError(
         null,
@@ -453,13 +479,23 @@ export async function recordNewsletter(input: unknown): Promise<Result<null>> {
         frames_without_photo: data.framesWithoutPhoto,
         generated_by: user.id,
         generated_at: new Date().toISOString(),
+        // a new PPTX needs converting and approving again
+        pdf_path: null,
+        jpg_path: null,
+        converted_at: null,
+        approved_at: null,
+        draft_at: null,
+        sent_at: null,
       },
       { onConflict: "cycle_unit_id" },
     );
     if (error) throw error;
-    if (unit.newsletter && unit.newsletter.storagePath !== data.storagePath) {
-      await supabase.storage.from("newsletters").remove([unit.newsletter.storagePath]);
-    }
+    const old = unit.newsletter;
+    const stale = old
+      ? [old.storagePath !== data.storagePath ? old.storagePath : null, old.pdfPath, old.jpgPath]
+      : [];
+    const toRemove = stale.filter((p): p is string => !!p);
+    if (toRemove.length) await supabase.storage.from("newsletters").remove(toRemove);
     log.info("Newsletter generated", { unitId: unit.id, by: user.id });
     return toResult(null);
   } catch (err) {
@@ -510,6 +546,257 @@ export async function newsletterLinks(
       return url ? [{ unitId: r.cycle_unit_id, fileName: r.file_name, url }] : [];
     });
     return toResult({ links });
+  } catch (err) {
+    return fromError(err);
+  }
+}
+
+// ── converted files, approval, drafts, sent (batch three) ─────────────────
+
+/**
+ * Record a converted PDF and/or JPEG the browser uploaded next to the unit's
+ * PPTX. With both, the newsletter moves to Converted (and needs approving
+ * again if it had been approved).
+ */
+export async function recordConverted(input: unknown): Promise<Result<{ converted: boolean }>> {
+  try {
+    const user = await requireUser();
+    const supabase = await createClient();
+    await rateLimit(supabase, "convert", 2000);
+    const data = parse(recordConvertedSchema, input);
+    if (!canWorkCycle(user)) throw new ForbiddenError();
+    const cycle = await openCycle(supabase);
+    const [unit] = await loadBoard(supabase, cycle, { unitIds: [data.unitId] });
+    const nl = unit?.newsletter;
+    if (!unit || !nl) throw new NotFoundError("That unit has no newsletter to attach files to.");
+    if (nl.stage === "sent") {
+      throw new ValidationError(
+        null,
+        `${unit.unitCode} was already sent. An admin can re-open it.`,
+      );
+    }
+
+    const folder = `${cycle.id}/${unit.id}`;
+    const check = async (path: string | undefined, ext: RegExp) => {
+      if (!path) return;
+      const name = path.slice(folder.length + 1);
+      if (!path.startsWith(`${folder}/`) || !ext.test(name)) {
+        throw new ValidationError({ path }, "That file does not belong to this unit.");
+      }
+      const { data: found, error } = await supabase.storage
+        .from("newsletters")
+        .list(folder, { search: name, limit: 1 });
+      if (error) throw error;
+      if (!found?.some((o) => o.name === name)) {
+        throw new ValidationError(null, "A file did not finish uploading. Try again.");
+      }
+    };
+    await check(data.pdfPath, /^[\w-]+\.pdf$/);
+    await check(data.jpgPath, /^[\w-]+\.jpg$/);
+
+    const pdf = data.pdfPath ?? nl.pdfPath;
+    const jpg = data.jpgPath ?? nl.jpgPath;
+    const both = !!pdf && !!jpg;
+    const { error } = await supabase
+      .from("newsletters")
+      .update({
+        pdf_path: pdf,
+        jpg_path: jpg,
+        ...(both
+          ? {
+              stage: "converted" as const,
+              converted_at: new Date().toISOString(),
+              approved_at: null,
+              draft_at: null,
+            }
+          : {}),
+      })
+      .eq("id", nl.id);
+    if (error) throw error;
+    const replaced = [
+      data.pdfPath && nl.pdfPath !== data.pdfPath ? nl.pdfPath : null,
+      data.jpgPath && nl.jpgPath !== data.jpgPath ? nl.jpgPath : null,
+    ].filter((p): p is string => !!p);
+    if (replaced.length) await supabase.storage.from("newsletters").remove(replaced);
+    return toResult({ converted: both });
+  } catch (err) {
+    return fromError(err);
+  }
+}
+
+/** Called once after a batch of converted files, so the screens show the new stage. */
+export async function convertedUploaded(): Promise<Result<null>> {
+  return newslettersGenerated();
+}
+
+type StageMove = {
+  from: string[];
+  why: string;
+  update: TablesUpdate<"newsletters">;
+};
+
+/** Move these units' newsletters from one stage to the next; skipped units are named. */
+async function moveStage(
+  input: unknown,
+  schema: typeof approveSchema,
+  move: (unitStage: string) => StageMove,
+): Promise<Result<{ moved: number; skipped: { unitCode: string; reason: string }[] }>> {
+  try {
+    const user = await requireUser();
+    const supabase = await createClient();
+    await rateLimit(supabase, "journey", 600);
+    const { unitIds } = parse(schema, input);
+    if (!canWorkCycle(user)) throw new ForbiddenError();
+    const cycle = await openCycle(supabase);
+    const board = await loadBoard(supabase, cycle, { unitIds });
+    const skipped: { unitCode: string; reason: string }[] = [];
+    let moved = 0;
+    for (const u of board) {
+      const m = move(u.stage);
+      if (!u.newsletter || !m.from.includes(u.stage)) {
+        skipped.push({ unitCode: u.unitCode, reason: m.why });
+        continue;
+      }
+      const { error } = await supabase
+        .from("newsletters")
+        .update(m.update)
+        .eq("id", u.newsletter.id);
+      if (error) throw error;
+      moved++;
+    }
+    revalidateUnits(unitIds);
+    return toResult({ moved, skipped });
+  } catch (err) {
+    return fromError(err);
+  }
+}
+
+/** Approve, after looking at the JPEG (Converted → Approved). */
+export async function approveNewsletters(input: unknown) {
+  return moveStage(input, approveSchema, () => ({
+    from: ["converted"],
+    why: "not converted (or out of date)",
+    update: { stage: "approved", approved_at: new Date().toISOString() },
+  }));
+}
+
+/** The Outlook draft(s) were downloaded (Approved → Draft made). */
+export async function markDraftMade(input: unknown) {
+  return moveStage(input, approveSchema, () => ({
+    from: ["approved", "draft_made"],
+    why: "not approved",
+    update: { stage: "draft_made", draft_at: new Date().toISOString() },
+  }));
+}
+
+/** Sent from Outlook — marked on trust, with the date (Draft made → Sent). */
+export async function markSent(input: unknown) {
+  const parsed = markSentSchema.safeParse(input);
+  const day =
+    parsed.success && parsed.data.sentOn ? new Date(`${parsed.data.sentOn}T12:00:00Z`) : new Date();
+  return moveStage(input, markSentSchema as unknown as typeof approveSchema, () => ({
+    from: ["draft_made", "approved"],
+    why: "no draft made yet",
+    update: { stage: "sent", sent_at: day.toISOString() },
+  }));
+}
+
+/** Admin only: a Sent newsletter goes back to Approved. */
+export async function reopenNewsletter(input: unknown): Promise<Result<null>> {
+  try {
+    const user = await requireUser();
+    const supabase = await createClient();
+    await rateLimit(supabase, "journey", 600);
+    const { unitId } = parse(reopenSchema, input);
+    if (!canReopen(user)) throw new ForbiddenError("Only an admin can re-open a sent newsletter.");
+    const cycle = await openCycle(supabase);
+    const [u] = await loadBoard(supabase, cycle, { unitIds: [unitId] });
+    if (!u?.newsletter || u.newsletter.stage !== "sent") {
+      throw new ValidationError(null, "That newsletter is not marked sent.");
+    }
+    const { error } = await supabase
+      .from("newsletters")
+      .update({ stage: "approved", sent_at: null, draft_at: null })
+      .eq("id", u.newsletter.id);
+    if (error) throw error;
+    log.info("Newsletter re-opened", { unitId, by: user.id });
+    revalidateUnits([unitId]);
+    return toResult(null);
+  } catch (err) {
+    return fromError(err);
+  }
+}
+
+export type DraftJob = {
+  unitId: string;
+  unitCode: string;
+  fileBase: string;
+  to: string[];
+  cc: string[];
+  subject: string;
+  body: string;
+  pdfUrl: string;
+  jpgUrl: string;
+};
+
+/** What the browser needs to build these units' Outlook drafts (.eml). */
+export async function prepareDrafts(
+  input: unknown,
+): Promise<Result<{ jobs: DraftJob[]; skipped: { unitCode: string; reason: string }[] }>> {
+  try {
+    const user = await requireUser();
+    const supabase = await createClient();
+    await rateLimit(supabase, "journey", 600);
+    const { unitIds } = parse(approveSchema, input);
+    if (!canWorkCycle(user)) throw new ForbiddenError();
+    const cycle = await openCycle(supabase);
+    const board = await loadBoard(supabase, cycle, { unitIds });
+    const { data: settings, error: sError } = await supabase.rpc("email_settings").single();
+    if (sError) throw sError;
+
+    const jobs: DraftJob[] = [];
+    const skipped: { unitCode: string; reason: string }[] = [];
+    for (const u of board) {
+      const nl = u.newsletter;
+      if (
+        !nl ||
+        !["approved", "draft_made", "sent"].includes(u.stage) ||
+        !nl.pdfPath ||
+        !nl.jpgPath
+      ) {
+        skipped.push({ unitCode: u.unitCode, reason: "not approved yet" });
+        continue;
+      }
+      if (!u.clients.some((c) => c.role === "to")) {
+        skipped.push({
+          unitCode: u.unitCode,
+          reason: "no client email (add one on the unit page)",
+        });
+        continue;
+      }
+      const { data: urls, error } = await supabase.storage
+        .from("newsletters")
+        .createSignedUrls([nl.pdfPath, nl.jpgPath], 900);
+      if (error) throw error;
+      const draft = buildDraft({
+        unitCode: u.unitCode,
+        projectName: u.projectName,
+        period: cycle.periodLabel,
+        clients: u.clients,
+        globalCc: settings.cc_emails,
+        subjectTemplate: settings.subject,
+        bodyTemplate: settings.body,
+      });
+      jobs.push({
+        unitId: u.id,
+        unitCode: u.unitCode,
+        fileBase: newsletterFileName(u.unitCode).replace(/\.pptx$/, ""),
+        ...draft,
+        pdfUrl: urls[0]?.signedUrl ?? "",
+        jpgUrl: urls[1]?.signedUrl ?? "",
+      });
+    }
+    return toResult({ jobs, skipped });
   } catch (err) {
     return fromError(err);
   }

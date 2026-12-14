@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   nameKey,
   newsletterFingerprint,
+  unitKeyLoose,
   valuesFor,
   type PhotoFrame,
   type TemplateReport,
@@ -14,7 +15,16 @@ import { naturalCompare } from "@/lib/merge/zip";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-export type Stage = "not_this_quarter" | "no_template" | "waiting" | "ready" | "generated";
+export type Stage =
+  | "not_this_quarter"
+  | "no_template"
+  | "waiting"
+  | "ready"
+  | "generated"
+  | "converted"
+  | "approved"
+  | "draft_made"
+  | "sent";
 
 export const STAGE_LABEL: Record<Stage, string> = {
   not_this_quarter: "Not this quarter",
@@ -22,7 +32,13 @@ export const STAGE_LABEL: Record<Stage, string> = {
   waiting: "Waiting for photos",
   ready: "Ready",
   generated: "Generated",
+  converted: "Converted",
+  approved: "Approved",
+  draft_made: "Draft made",
+  sent: "Sent",
 };
+
+export type BoardClient = { id: string; name: string; email: string; role: "to" | "cc" };
 
 export type BoardPhoto = {
   id: string;
@@ -79,7 +95,16 @@ export type BoardUnit = {
     emptyFields: string[];
     framesWithoutPhoto: number[];
     outOfDate: boolean;
+    stage: "generated" | "converted" | "approved" | "draft_made" | "sent";
+    pdfPath: string | null;
+    jpgPath: string | null;
+    convertedAt: string | null;
+    approvedAt: string | null;
+    approvedBy: string | null;
+    draftAt: string | null;
+    sentAt: string | null;
   } | null;
+  clients: BoardClient[];
   stage: Stage;
   problems: string[];
 };
@@ -115,7 +140,7 @@ export async function loadBoard(
   const today = opts.today ?? new Date();
   const only = opts.unitIds;
 
-  const [units, figures, templates, links, newsletters] = await Promise.all([
+  const [units, figures, templates, links, newsletters, clients] = await Promise.all([
     all((from, to) => {
       let q = supabase
         .from("cycle_units")
@@ -159,13 +184,29 @@ export async function loadBoard(
       let q = supabase
         .from("newsletters")
         .select(
-          "id, cycle_unit_id, template_version_id, storage_path, file_name, fingerprint, generated_at, empty_fields, frames_without_photo",
+          "id, cycle_unit_id, template_version_id, storage_path, file_name, fingerprint, generated_at, empty_fields, frames_without_photo, stage, pdf_path, jpg_path, converted_at, approved_at, draft_at, sent_at, approver:profiles!newsletters_approved_by_fkey(full_name)",
         )
         .eq("cycle_id", cycle.id);
       if (only) q = q.in("cycle_unit_id", only);
       return q.order("id").range(from, to);
     }),
+    // clients are kept across cycles, by loose unit code
+    all((from, to) =>
+      supabase
+        .from("clients")
+        .select("id, unit_key, name, email, role")
+        .order("unit_key")
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
+  const clientsByKey = new Map<string, BoardClient[]>();
+  for (const c of clients) {
+    const list = clientsByKey.get(c.unit_key) ?? [];
+    list.push({ id: c.id, name: c.name, email: c.email, role: c.role });
+    clientsByKey.set(c.unit_key, list);
+  }
 
   // shared photos: which units each photo is linked to (whole cycle, by code)
   const codeOf = new Map(units.map((u) => [u.id, u.unit_code]));
@@ -295,13 +336,22 @@ export async function loadBoard(
           generatedAt: nl.generated_at,
           emptyFields: nl.empty_fields,
           framesWithoutPhoto: nl.frames_without_photo,
-          outOfDate: nl.fingerprint !== fingerprint,
+          // a sent newsletter is history: later changes do not undo it
+          outOfDate: nl.stage !== "sent" && nl.fingerprint !== fingerprint,
+          stage: nl.stage,
+          pdfPath: nl.pdf_path,
+          jpgPath: nl.jpg_path,
+          convertedAt: nl.converted_at,
+          approvedAt: nl.approved_at,
+          approvedBy: (nl.approver as { full_name: string } | null)?.full_name ?? null,
+          draftAt: nl.draft_at,
+          sentAt: nl.sent_at,
         }
       : null;
 
     let stage: Stage;
     if (!u.export_this_quarter) stage = "not_this_quarter";
-    else if (newsletter && !newsletter.outOfDate) stage = "generated";
+    else if (newsletter && !newsletter.outOfDate) stage = newsletter.stage;
     else if (!template) stage = "no_template";
     else if (filled < needed.length) stage = "waiting";
     else stage = "ready";
@@ -312,6 +362,13 @@ export async function loadBoard(
     else if (template.problems.length) problems.push(`The ${template.name} template has problems.`);
     if (newsletter?.outOfDate)
       problems.push("The newsletter is out of date: data, photos or template changed.");
+    if (
+      u.export_this_quarter &&
+      newsletter &&
+      ["approved", "draft_made"].includes(newsletter.stage) &&
+      !(clientsByKey.get(unitKeyLoose(u.unit_code)) ?? []).some((c) => c.role === "to")
+    )
+      problems.push("No client email to send to.");
     if (newsletter?.emptyFields.length)
       problems.push(`Fields that came out empty: ${newsletter.emptyFields.join(", ")}.`);
 
@@ -338,6 +395,7 @@ export async function loadBoard(
       values,
       fingerprint,
       newsletter,
+      clients: clientsByKey.get(unitKeyLoose(u.unit_code)) ?? [],
       stage,
       problems,
     };

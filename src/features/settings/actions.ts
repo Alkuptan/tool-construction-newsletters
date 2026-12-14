@@ -79,6 +79,8 @@ export async function updateToolSettings(input: unknown): Promise<Result<null>> 
         photo_quality: parsed.data.photoQuality,
         photo_keep_originals: parsed.data.photoKeepOriginals,
         cc_emails: [...new Set(parsed.data.ccEmails)],
+        email_subject: parsed.data.emailSubject,
+        email_body: parsed.data.emailBody,
       })
       .eq("id", true);
     if (error) throw error;
