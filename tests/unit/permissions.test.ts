@@ -81,6 +81,7 @@ describe("menu", () => {
       "Photos",
       "Converted",
       "Clients",
+      "Past cycles",
       "Templates",
       "Projects",
       "Import",
@@ -96,9 +97,17 @@ describe("menu", () => {
       "Photos",
       "Converted",
       "Clients",
+      "Past cycles",
       "Templates",
       "Settings",
     ]);
-    expect(labels("member")).toEqual(["Home", "Units", "Clients", "Templates", "Settings"]);
+    expect(labels("member")).toEqual([
+      "Home",
+      "Units",
+      "Clients",
+      "Past cycles",
+      "Templates",
+      "Settings",
+    ]);
   });
 });

@@ -192,3 +192,64 @@ export async function getStorageUse(): Promise<StorageUse[]> {
     bytes: Number(r.bytes),
   }));
 }
+
+export type PastCycleRow = CycleRow & { units: number; sent: number; withPdf: number };
+
+/** Closed and archived cycles, newest first, with counts. Admin, CR, viewer. */
+export async function listPastCycles(): Promise<PastCycleRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("cycles")
+    .select(CYCLE_SELECT)
+    .in("state", ["closed", "archived"])
+    .order("created_at", { ascending: false })
+    .limit(40);
+  if (error) throw error;
+  const cycles = (data as unknown as RawCycle[]).map(toCycle);
+  return Promise.all(
+    cycles.map(async (c) => {
+      const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
+        const { count: n, error: e } = await q;
+        if (e) throw e;
+        return n ?? 0;
+      };
+      const [units, sent, withPdf] = await Promise.all([
+        count(
+          supabase
+            .from("cycle_units")
+            .select("id", { count: "exact", head: true })
+            .eq("cycle_id", c.id)
+            .eq("removed", false),
+        ),
+        count(
+          supabase
+            .from("newsletters")
+            .select("id", { count: "exact", head: true })
+            .eq("cycle_id", c.id)
+            .eq("stage", "sent"),
+        ),
+        count(
+          supabase
+            .from("newsletters")
+            .select("id", { count: "exact", head: true })
+            .eq("cycle_id", c.id)
+            .not("pdf_path", "is", null),
+        ),
+      ]);
+      return { ...c, units, sent, withPdf };
+    }),
+  );
+}
+
+/** One closed or archived cycle, or null (the open one lives on Units). */
+export async function getPastCycle(id: string): Promise<CycleRow | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("cycles")
+    .select(CYCLE_SELECT)
+    .eq("id", id)
+    .in("state", ["closed", "archived"])
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toCycle(data as unknown as RawCycle) : null;
+}

@@ -15,28 +15,9 @@ import { naturalCompare } from "@/lib/merge/zip";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-export type Stage =
-  | "not_this_quarter"
-  | "no_template"
-  | "waiting"
-  | "ready"
-  | "generated"
-  | "converted"
-  | "approved"
-  | "draft_made"
-  | "sent";
+import { STAGE_LABEL, type Stage } from "./stages";
 
-export const STAGE_LABEL: Record<Stage, string> = {
-  not_this_quarter: "Not this quarter",
-  no_template: "No template",
-  waiting: "Waiting for photos",
-  ready: "Ready",
-  generated: "Generated",
-  converted: "Converted",
-  approved: "Approved",
-  draft_made: "Draft made",
-  sent: "Sent",
-};
+export { STAGE_LABEL, type Stage };
 
 export type BoardClient = { id: string; name: string; email: string; role: "to" | "cc" };
 
@@ -97,6 +78,8 @@ export type BoardUnit = {
     outOfDate: boolean;
     stage: "generated" | "converted" | "approved" | "draft_made" | "sent";
     pdfPath: string | null;
+    /** the PowerPoint was removed when the cycle was archived */
+    pptxRemoved: boolean;
     jpgPath: string | null;
     convertedAt: string | null;
     approvedAt: string | null;
@@ -184,7 +167,7 @@ export async function loadBoard(
       let q = supabase
         .from("newsletters")
         .select(
-          "id, cycle_unit_id, template_version_id, storage_path, file_name, fingerprint, generated_at, empty_fields, frames_without_photo, stage, pdf_path, jpg_path, converted_at, approved_at, draft_at, sent_at, approver:profiles!newsletters_approved_by_fkey(full_name)",
+          "id, cycle_unit_id, template_version_id, storage_path, file_name, fingerprint, generated_at, empty_fields, frames_without_photo, stage, pptx_removed_at, pdf_path, jpg_path, converted_at, approved_at, draft_at, sent_at, approver:profiles!newsletters_approved_by_fkey(full_name)",
         )
         .eq("cycle_id", cycle.id);
       if (only) q = q.in("cycle_unit_id", only);
@@ -340,6 +323,7 @@ export async function loadBoard(
           outOfDate: nl.stage !== "sent" && nl.fingerprint !== fingerprint,
           stage: nl.stage,
           pdfPath: nl.pdf_path,
+          pptxRemoved: !!nl.pptx_removed_at,
           jpgPath: nl.jpg_path,
           convertedAt: nl.converted_at,
           approvedAt: nl.approved_at,

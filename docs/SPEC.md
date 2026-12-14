@@ -206,7 +206,7 @@ Full text: `Kickoff pack/KICKOFF-BRIEF.md` §6. The firm points:
 
 ## Screens (v1)
 
-Ten screens. All are laptop screens (Edge/Chrome); the bulk photo folder needs
+Eleven screens. All are laptop screens (Edge/Chrome); the bulk photo folder needs
 a desktop browser. Phones can view but are not a target.
 
 | #   | Screen              | Who                            | What it shows / does                                                                                                                                  |
@@ -221,6 +221,7 @@ a desktop browser. Phones can view but are not a target.
 | 8   | **Clients**         | admin, CR (viewer reads)       | unit → owner emails, with a sheet upload                                                                                                              |
 | 9   | **Converted files** | admin, CR                      | drop the PDF/JPEGs here; shows what matched and what didn't                                                                                           |
 | 10  | **Users**           | admin                          | invite links, roles, deactivate                                                                                                                       |
+| 11  | **Past cycles**     | admin, CR, viewer              | closed and archived quarters, read only: units, last stage, sent date, PDF/JPEG, chosen photos, Excel data; PDFs as a ZIP                             |
 
 ## Explicitly OUT of scope for v1
 

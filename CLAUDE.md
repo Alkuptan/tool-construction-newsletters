@@ -29,7 +29,7 @@ approval, clients, Outlook drafts — plan `docs/plans/003-convert-approve-send.
 are built. A new migration must be applied to the cloud database BEFORE its PR
 is merged (Workers Builds does not run migrations; DECISIONS 0015).
 Archiving a closed cycle is built (plan `docs/plans/004-archive.md`).
-Next: browsing a past cycle's units and files.
+Past cycles screen is built (plan `docs/plans/005-past-cycles.md`).
 Extra checks beyond `pnpm verify`: `pnpm test:rls` (role matrix in the
 database) and `pnpm e2e` (screens as each role) — both need the local database.
 
