@@ -10,7 +10,7 @@ import { formatDay, formatDayTime } from "@/lib/format";
 import { formatIsoDay, formatPercent } from "@/lib/merge/text";
 import { getOpenCycle } from "@/features/cycles/queries";
 import { canSeeCycleData } from "@/features/cycles/permissions";
-import { getUnit, getUploadSettings, STAGE_LABEL } from "@/features/units/queries";
+import { getUnit, getUploadSettings, listUnitCodes, STAGE_LABEL } from "@/features/units/queries";
 import { canReopen, canWorkCycle } from "@/features/units/permissions";
 import { UnitJourney } from "@/features/units/components/unit-journey";
 import { ClientsManager } from "@/features/clients/components/clients-manager";
@@ -28,7 +28,9 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
   const unit = await getUnit(cycle, id);
   if (!unit) notFound();
   const canWork = canWorkCycle(user);
-  const uploadSettings = canWork ? await getUploadSettings() : null;
+  const [uploadSettings, unitCodes] = canWork
+    ? await Promise.all([getUploadSettings(), listUnitCodes(cycle)])
+    : [null, []];
   const frames = [...new Set((unit.template?.frames ?? []).map((f) => f.n))].sort((a, b) => a - b);
   const nl = unit.newsletter;
 
@@ -91,6 +93,7 @@ export default async function UnitPage({ params }: { params: Promise<{ id: strin
             frames={frames}
             canWork={canWork}
             uploadSettings={uploadSettings}
+            unitCodes={unitCodes}
           />
         </CardContent>
       </Card>

@@ -260,7 +260,9 @@ export async function loadBoard(
       height: p.height,
       fileSize: Number(p.file_size),
       slot: l.slot,
-      sharedWith: (photoUnits.get(p.id) ?? []).filter((c) => c !== codeOf.get(l.cycle_unit_id)),
+      sharedWith: (photoUnits.get(p.id) ?? [])
+        .filter((c) => c !== codeOf.get(l.cycle_unit_id))
+        .sort(),
     });
     photosByUnit.set(l.cycle_unit_id, list);
   }

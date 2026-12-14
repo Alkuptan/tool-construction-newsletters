@@ -139,4 +139,13 @@ Plan: `docs/plans/005-past-cycles.md`. No database change.
 - Checked: 114 unit tests, 23 database role checks, 24 screen tests (new:
   viewer looks back at the archived cycle).
 
+## 2026-12-14 — One photo for several units
+
+Plan: `docs/plans/006-link-photo-to-units.md`. No database change.
+
+- Unit page: each photo has **Also use for…** — type other unit codes and the
+  photo is used there too (empty frames filled); unknown codes are named.
+- Checked: 115 unit tests, 23 database role checks, 25 screen tests (new:
+  link a photo to a unit with none; it fills Image 1 there).
+
 Next: hand-over items (see PROJECT.md "Graduation triggers").

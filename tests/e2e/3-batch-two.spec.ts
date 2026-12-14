@@ -210,6 +210,33 @@ test("client relations generates several from the list and downloads a ZIP", asy
   );
 });
 
+test("client relations also uses a photo for another unit", async ({ page }) => {
+  await login(page, "relations@dev.local");
+  await page.goto("/units");
+  await page.getByRole("link", { name: A, exact: true }).click();
+  await page.waitForURL(/\/units\/[0-9a-f-]{36}$/);
+  const photo = page.getByTestId("photo").filter({ hasText: "1.jpg" });
+  await photo.getByRole("button", { name: /Also use for/ }).click();
+  // typed loosely, with a code that does not exist
+  await photo.getByLabel("Other units for 1.jpg").fill(`AI${id}2, ZZ-999`);
+  await photo.getByRole("button", { name: "Add" }).click();
+  await expect(page.getByText(`1.jpg is now also on ${NONE}.`)).toBeVisible();
+  await expect(page.getByText("No unit in this cycle called ZZ-999.")).toBeVisible();
+  await expect(photo).toContainText(NONE);
+
+  await page.goto("/units");
+  await page.getByRole("link", { name: NONE, exact: true }).click();
+  await page.waitForURL(/\/units\/[0-9a-f-]{36}$/);
+  const shared = page.getByTestId("photo");
+  await expect(shared).toHaveCount(1);
+  await expect(shared).toContainText(`also ${A}, ${B}`);
+  // the unit had no photos: the shared one fills its first frame
+  await expect(shared.getByRole("button", { name: "Image 1" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
 test("viewer sees units and photos but cannot upload, choose or generate", async ({ page }) => {
   await login(page, "member@dev.local");
   await page.goto("/units");

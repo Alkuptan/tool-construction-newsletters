@@ -25,6 +25,7 @@ import { canSeeCycleData } from "@/features/cycles/permissions";
 import { canReopen, canWorkCycle } from "./permissions";
 import { loadBoard, newsletterFileName } from "./board";
 import { buildDraft } from "@/lib/newsletter/draft";
+import { resolveUnitCodes } from "@/lib/import/photo-match";
 import type { TablesUpdate } from "@/lib/supabase/database.types";
 import {
   approveSchema,
@@ -36,6 +37,7 @@ import {
   setSlotSchema,
   unitIdsSchema,
   unlinkPhotoSchema,
+  linkPhotoSchema,
 } from "./schema";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -290,6 +292,65 @@ export async function setPhotoSlot(input: unknown): Promise<Result<null>> {
 
     revalidateUnits([unitId]);
     return toResult(null);
+  } catch (err) {
+    return fromError(err);
+  }
+}
+
+/**
+ * Also use a photo for other units of the open cycle (typed unit codes,
+ * matched like folder names). Their empty frames are filled as after an upload.
+ */
+export async function linkPhotoToUnits(
+  input: unknown,
+): Promise<Result<{ linked: string[]; unknown: string[] }>> {
+  try {
+    const user = await requireUser();
+    const supabase = await createClient();
+    await rateLimit(supabase, "slots", 600);
+    const { photoId, codes } = parse(linkPhotoSchema, input);
+    if (!canWorkCycle(user)) throw new ForbiddenError();
+    const cycle = await openCycle(supabase);
+
+    const { data: photo, error: pError } = await supabase
+      .from("photos")
+      .select("id")
+      .eq("id", photoId)
+      .eq("cycle_id", cycle.id)
+      .maybeSingle();
+    if (pError) throw pError;
+    if (!photo) throw new NotFoundError("That photo is not in the open cycle.");
+
+    const units: { id: string; unit_code: string; project: string }[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase
+        .from("cycle_units")
+        .select("id, unit_code")
+        .eq("cycle_id", cycle.id)
+        .eq("removed", false)
+        .order("id")
+        .range(from, from + 999);
+      if (error) throw error;
+      units.push(...data.map((u) => ({ ...u, project: "" })));
+      if (data.length < 1000) break;
+    }
+    const { unitIds, unknown } = resolveUnitCodes(codes, units);
+    if (unitIds.length) {
+      const { error } = await supabase.from("unit_photos").upsert(
+        unitIds.map((unitId) => ({
+          cycle_id: cycle.id,
+          photo_id: photoId,
+          cycle_unit_id: unitId,
+        })),
+        { onConflict: "photo_id,cycle_unit_id", ignoreDuplicates: true },
+      );
+      if (error) throw error;
+      await fillEmptySlots(supabase, unitIds);
+    }
+    const codeOf = new Map(units.map((u) => [u.id, u.unit_code]));
+    revalidateUnits(unitIds);
+    revalidatePath("/units/[id]", "page");
+    return toResult({ linked: unitIds.map((i) => codeOf.get(i) ?? i).sort(), unknown });
   } catch (err) {
     return fromError(err);
   }
