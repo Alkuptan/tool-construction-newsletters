@@ -48,3 +48,13 @@ run `/kickoff` again — it resumes at Phase 3, then builds
 
 Next: `/go-live` (needs the owner's own Supabase and Cloudflare accounts), then
 batch 2 — units list and unit page, photo intake, generating newsletters.
+
+## 2026-12-14 — Live
+
+- Live at https://tool-construction-newsletters.mohamedalkuptan.workers.dev
+  (Cloudflare Workers Builds from `main`; DECISIONS 0015).
+- Cloud database created, migrations 0001–0007 applied, public sign-up off,
+  15 reference templates loaded (`pnpm load-templates:cloud`), first admin
+  created (the owner's work account).
+- Review fixes merged with batch one: late project names kept on Apply,
+  repeated Per Project rows, re-inviting an existing account.

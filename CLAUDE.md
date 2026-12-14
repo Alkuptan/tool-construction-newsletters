@@ -20,12 +20,13 @@ non-developer through Claude Code, on the org-standard stack.
 
 ## Current focus
 
-Batch one built (2026-12-14, PR from `claude/gracious-darwin-r0bg12`): four
-roles, Templates (upload, check report, versions, active one), Projects,
-Import (Excel → preview → apply, cycles), Home, Users (sign-in links),
-Settings. Next: `/go-live` on the owner's own Supabase + Cloudflare accounts
-(then `pnpm load-templates:cloud`), then batch 2 — units list, unit page,
-photo intake, generating newsletters (`src/lib/merge` fill-in part).
+Batch one is LIVE (2026-12-14) at
+https://tool-construction-newsletters.mohamedalkuptan.workers.dev — Supabase
+project `mbgnjdtcylodzadrufvu` (org "My Self", eu-central-1), Cloudflare
+Worker deployed by Cloudflare Workers Builds from `main` (DECISIONS 0015).
+Next: batch 2 — units list, unit page, photo intake (incl. shared photos like
+`NB-064A-B` and the "Units check" lists), generating newsletters
+(`src/lib/merge` fill-in part).
 Extra checks beyond `pnpm verify`: `pnpm test:rls` (role matrix in the
 database) and `pnpm e2e` (screens as each role) — both need the local database.
 

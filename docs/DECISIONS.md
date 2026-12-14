@@ -154,3 +154,26 @@
   repository exposes: anyone can read the code, the docs and the history.
 - **Forecloses:** Keeping business rules or project names private. Moving to a
   private repository later (e.g. at handover) stays possible.
+
+## 0015 — Go-live without a laptop: Cloudflare builds from GitHub, migrations via the Supabase API
+
+- **What:** The Worker is built and deployed by **Cloudflare Workers Builds**
+  on every push to `main` (build `pnpm exec opennextjs-cloudflare build`,
+  deploy `pnpm exec opennextjs-cloudflare deploy`; build variables
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+  `NEXT_PUBLIC_SITE_URL`; Worker secret `SUPABASE_SECRET_KEY`, set by the
+  owner in the Cloudflare dashboard). Migrations 0001–0007 were applied through
+  the Supabase Management API (`/database/query`) and recorded in
+  `supabase_migrations.schema_migrations`, so a later `supabase db push` sees
+  them as applied. `.github/workflows/deploy.yml` stays, unused until its
+  repository secrets exist (a cloud session cannot set GitHub secrets).
+- **Why:** The owner's laptop cannot run Node/Docker, and a cloud session has
+  no browser for `supabase login` / `wrangler login` and cannot write GitHub
+  Actions secrets. The Supabase project lives in the owner's "My Self" org
+  because the free plan allows 2 active projects per person; the unused
+  "newsletter-system" project was paused (not deleted) to make room.
+- **Forecloses:** Workers Builds does NOT run `pnpm verify` or migrations.
+  Before merging a change with a new migration, apply it to the cloud project
+  first (Management API with the owner's Supabase token saved as a network
+  secret, or `pnpm db:push` where a database connection is possible); the
+  change is additive (migration-lint), so the old Worker keeps working.
