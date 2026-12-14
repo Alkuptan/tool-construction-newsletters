@@ -31,6 +31,8 @@ export type Database = {
       app_settings: {
         Row: {
           cc_emails: string[];
+          email_body: string;
+          email_subject: string;
           id: boolean;
           photo_keep_originals: boolean;
           photo_max_edge: number;
@@ -39,6 +41,8 @@ export type Database = {
         };
         Insert: {
           cc_emails?: string[];
+          email_body?: string;
+          email_subject?: string;
           id?: boolean;
           photo_keep_originals?: boolean;
           photo_max_edge?: number;
@@ -47,6 +51,8 @@ export type Database = {
         };
         Update: {
           cc_emails?: string[];
+          email_body?: string;
+          email_subject?: string;
           id?: boolean;
           photo_keep_originals?: boolean;
           photo_max_edge?: number;
@@ -54,6 +60,50 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      clients: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          email: string;
+          id: string;
+          name: string;
+          role: Database["public"]["Enums"]["client_role"];
+          unit_code: string;
+          unit_key: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          email: string;
+          id?: string;
+          name?: string;
+          role?: Database["public"]["Enums"]["client_role"];
+          unit_code: string;
+          unit_key: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          email?: string;
+          id?: string;
+          name?: string;
+          role?: Database["public"]["Enums"]["client_role"];
+          unit_code?: string;
+          unit_key?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clients_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       cycle_units: {
         Row: {
@@ -282,8 +332,14 @@ export type Database = {
       };
       newsletters: {
         Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          converted_at: string | null;
+          converted_by: string | null;
           cycle_id: string;
           cycle_unit_id: string;
+          draft_at: string | null;
+          draft_by: string | null;
           empty_fields: string[];
           file_name: string;
           fingerprint: string;
@@ -291,14 +347,24 @@ export type Database = {
           generated_at: string;
           generated_by: string | null;
           id: string;
+          jpg_path: string | null;
+          pdf_path: string | null;
+          sent_at: string | null;
+          sent_by: string | null;
           stage: Database["public"]["Enums"]["newsletter_stage"];
           storage_path: string;
           template_version_id: string;
           updated_at: string;
         };
         Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          converted_at?: string | null;
+          converted_by?: string | null;
           cycle_id: string;
           cycle_unit_id: string;
+          draft_at?: string | null;
+          draft_by?: string | null;
           empty_fields?: string[];
           file_name: string;
           fingerprint?: string;
@@ -306,14 +372,24 @@ export type Database = {
           generated_at?: string;
           generated_by?: string | null;
           id?: string;
+          jpg_path?: string | null;
+          pdf_path?: string | null;
+          sent_at?: string | null;
+          sent_by?: string | null;
           stage?: Database["public"]["Enums"]["newsletter_stage"];
           storage_path: string;
           template_version_id: string;
           updated_at?: string;
         };
         Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          converted_at?: string | null;
+          converted_by?: string | null;
           cycle_id?: string;
           cycle_unit_id?: string;
+          draft_at?: string | null;
+          draft_by?: string | null;
           empty_fields?: string[];
           file_name?: string;
           fingerprint?: string;
@@ -321,12 +397,30 @@ export type Database = {
           generated_at?: string;
           generated_by?: string | null;
           id?: string;
+          jpg_path?: string | null;
+          pdf_path?: string | null;
+          sent_at?: string | null;
+          sent_by?: string | null;
           stage?: Database["public"]["Enums"]["newsletter_stage"];
           storage_path?: string;
           template_version_id?: string;
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "newsletters_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "newsletters_converted_by_fkey";
+            columns: ["converted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "newsletters_cycle_unit_id_cycle_id_fkey";
             columns: ["cycle_unit_id", "cycle_id"];
@@ -335,8 +429,22 @@ export type Database = {
             referencedColumns: ["id", "cycle_id"];
           },
           {
+            foreignKeyName: "newsletters_draft_by_fkey";
+            columns: ["draft_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "newsletters_generated_by_fkey";
             columns: ["generated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "newsletters_sent_by_fkey";
+            columns: ["sent_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -738,6 +846,14 @@ export type Database = {
         Returns: Database["public"]["Enums"]["app_role"];
       };
       current_excel_headers: { Args: never; Returns: string[] };
+      email_settings: {
+        Args: never;
+        Returns: {
+          body: string;
+          cc_emails: string[];
+          subject: string;
+        }[];
+      };
       is_admin: { Args: never; Returns: boolean };
       name_key: { Args: { value: string }; Returns: string };
       photo_upload_settings: {
@@ -759,10 +875,11 @@ export type Database = {
     };
     Enums: {
       app_role: "admin" | "member" | "designer" | "client_relations";
+      client_role: "to" | "cc";
       cycle_state: "open" | "closed" | "archived";
       import_status: "staged" | "applied" | "discarded";
       item_status: "open" | "in_progress" | "done";
-      newsletter_stage: "generated";
+      newsletter_stage: "generated" | "converted" | "approved" | "draft_made" | "sent";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -888,10 +1005,11 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "member", "designer", "client_relations"],
+      client_role: ["to", "cc"],
       cycle_state: ["open", "closed", "archived"],
       import_status: ["staged", "applied", "discarded"],
       item_status: ["open", "in_progress", "done"],
-      newsletter_stage: ["generated"],
+      newsletter_stage: ["generated", "converted", "approved", "draft_made", "sent"],
     },
   },
 } as const;

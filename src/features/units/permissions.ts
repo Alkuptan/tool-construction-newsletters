@@ -8,3 +8,8 @@ type Actor = Pick<Profile, "role" | "is_active">;
 export function canWorkCycle(user: Actor): boolean {
   return user.is_active && (user.role === "admin" || user.role === "client_relations");
 }
+
+/** Re-open a Sent newsletter: admin only (trigger newsletters_guard, migration 0009). */
+export function canReopen(user: Actor): boolean {
+  return user.is_active && user.role === "admin";
+}

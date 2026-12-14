@@ -412,3 +412,92 @@ describe("photos, slots and newsletters (batch two)", () => {
     if (p?.[0]) await admin.storage.from("photos").remove([p[0].storage_path]);
   });
 });
+
+describe("clients, approval and re-open (batch three)", () => {
+  const code = `RLS-C-${stamp}`;
+  let newsletterId: string;
+
+  beforeAll(async () => {
+    // the batch-two block recorded a newsletter for this cycle's first unit
+    const { data } = await admin
+      .from("newsletters")
+      .select("id")
+      .eq("cycle_id", cycleId)
+      .limit(1)
+      .single();
+    newsletterId = data!.id;
+  });
+
+  it("client relations CAN add a client; viewer and designer CANNOT; designer cannot read them", async () => {
+    const add = async (client: Db) => {
+      const { data: me } = await client.auth.getUser();
+      return client.from("clients").insert({
+        unit_code: code,
+        unit_key: code.replace(/-/g, ""),
+        name: "Test Owner",
+        email: `owner-${stamp}@example.com`,
+        role: "to",
+        created_by: me.user!.id,
+      });
+    };
+    expect((await add(relations)).error).toBeNull();
+    expect((await add(viewer)).error?.code).toBe("42501");
+    expect((await add(designer)).error?.code).toBe("42501");
+    expect((await viewer.from("clients").select("id").eq("unit_code", code)).data).toHaveLength(1);
+    expect((await designer.from("clients").select("id")).data).toEqual([]);
+    expect((await designer.rpc("email_settings")).error?.code).toBe("42501");
+    expect((await viewer.rpc("email_settings")).error?.code).toBe("42501");
+    expect((await relations.rpc("email_settings")).error).toBeNull();
+  });
+
+  it("nobody can record a step as someone else", async () => {
+    const { data: adminMe } = await admin.auth.getUser();
+    const { data: me } = await relations.auth.getUser();
+    const upd = await relations
+      .from("newsletters")
+      .update({
+        stage: "approved",
+        approved_at: new Date().toISOString(),
+        approved_by: adminMe.user!.id,
+      })
+      .eq("id", newsletterId)
+      .select("approved_by")
+      .single();
+    expect(upd.error).toBeNull();
+    expect(upd.data!.approved_by).toBe(me.user!.id);
+  });
+
+  it("viewer CANNOT approve", async () => {
+    const upd = await viewer
+      .from("newsletters")
+      .update({ stage: "draft_made" })
+      .eq("id", newsletterId)
+      .select("id");
+    expect(upd.data).toEqual([]);
+  });
+
+  it("only an admin can re-open a sent newsletter", async () => {
+    const sent = await relations
+      .from("newsletters")
+      .update({ stage: "sent", sent_at: new Date().toISOString() })
+      .eq("id", newsletterId)
+      .select("id");
+    expect(sent.data).toHaveLength(1);
+    const back = await relations
+      .from("newsletters")
+      .update({ stage: "approved", sent_at: null })
+      .eq("id", newsletterId);
+    expect(back.error?.code).toBe("42501");
+    const reopen = await admin
+      .from("newsletters")
+      .update({ stage: "approved", sent_at: null })
+      .eq("id", newsletterId)
+      .select("stage")
+      .single();
+    expect(reopen.data!.stage).toBe("approved");
+  });
+
+  afterAll(async () => {
+    await relations.from("clients").delete().eq("unit_code", code);
+  });
+});

@@ -62,7 +62,7 @@ and forwards (no invitation emails).
 | Manage client emails, make Outlook drafts, mark as sent            |       yes        |       no       |     **yes**      |   no   |
 | Re-open a `Sent` newsletter                                        |       yes        |       no       |        no        |   no   |
 | See everything and download files                                  |       yes        | templates only |       yes        |  yes   |
-| Users screen, settings (photo quality, CC rule)                    |       yes        |       no       |        no        |   no   |
+| Users screen, settings (photo quality, CC rule, email wording)     |       yes        |       no       |        no        |   no   |
 
 Nobody is limited to "their own" area: everyone with access sees all projects.
 A designer sees only the Templates and Projects-list information they need
@@ -218,7 +218,7 @@ a desktop browser. Phones can view but are not a target.
 | 5   | **Photo intake**    | admin, CR                      | bulk folder matching and the upload queue with progress                                                                                               |
 | 6   | **Templates**       | admin, designer (viewer reads) | per project: upload a new version, check report, preview, set the active version — the **8am screen** for designers                                   |
 | 7   | **Projects**        | admin                          | aliases, unit pattern, template, this cycle's project figures                                                                                         |
-| 8   | **Clients**         | admin, CR                      | unit → owner emails, with a sheet upload                                                                                                              |
+| 8   | **Clients**         | admin, CR (viewer reads)       | unit → owner emails, with a sheet upload                                                                                                              |
 | 9   | **Converted files** | admin, CR                      | drop the PDF/JPEGs here; shows what matched and what didn't                                                                                           |
 | 10  | **Users**           | admin                          | invite links, roles, deactivate                                                                                                                       |
 

@@ -5,7 +5,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Download, Wand2 } from "lucide-react";
+import { Download, Mail, Send, Wand2 } from "lucide-react";
 import Link from "@/components/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ import { naturalCompare } from "@/lib/merge/zip";
 import type { Stage } from "../board";
 import { downloadNewsletters } from "./downloads";
 import { generateNewsletters, type GenerateProgress } from "./generator";
+import { makeDrafts } from "./journey";
+import { markSent } from "../actions";
 
 export type UnitListRow = {
   id: string;
@@ -44,6 +46,10 @@ const STAGE_STYLE: Record<Stage, string> = {
   waiting: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
   ready: "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200",
   generated: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
+  converted: "bg-teal-100 text-teal-900 dark:bg-teal-950 dark:text-teal-200",
+  approved: "bg-indigo-100 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200",
+  draft_made: "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200",
+  sent: "bg-primary text-primary-foreground",
 };
 
 export function StageBadge({
@@ -114,7 +120,9 @@ export function UnitsTable({
   }
 
   async function generate() {
-    const ids = picked.filter((r) => r.stage !== "not_this_quarter").map((r) => r.id);
+    const ids = picked
+      .filter((r) => r.stage !== "not_this_quarter" && r.stage !== "sent")
+      .map((r) => r.id);
     if (!ids.length) return;
     setBusy(true);
     try {
@@ -126,6 +134,44 @@ export function UnitsTable({
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Generating failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function drafts() {
+    const ids = picked
+      .filter((r) => r.stage === "approved" || r.stage === "draft_made")
+      .map((r) => r.id);
+    if (!ids.length) {
+      toast.error("None of the selected units is approved.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const n = await makeDrafts(ids, `Outlook drafts ${periodLabel}.zip`);
+      if (n) toast.success(`${n} Outlook draft(s) downloaded. Open each, check it and press Send.`);
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Making the drafts failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sent() {
+    const ids = picked.filter((r) => r.stage === "draft_made").map((r) => r.id);
+    if (!ids.length) {
+      toast.error("None of the selected units has a draft made.");
+      return;
+    }
+    if (!window.confirm(`Mark ${ids.length} newsletter(s) as sent today?`)) return;
+    setBusy(true);
+    try {
+      const res = await markSent({ unitIds: ids });
+      if (!res.ok) toast.error(res.error);
+      else toast.success(`${res.data.moved} marked as sent.`);
+      router.refresh();
     } finally {
       setBusy(false);
     }
@@ -167,6 +213,10 @@ export function UnitsTable({
           <option value="waiting">Waiting for photos</option>
           <option value="ready">Ready</option>
           <option value="generated">Generated</option>
+          <option value="converted">Converted</option>
+          <option value="approved">Approved</option>
+          <option value="draft_made">Draft made</option>
+          <option value="sent">Sent</option>
           <option value="out_of_date">Out of date</option>
           <option value="no_template">No template</option>
           <option value="not_this_quarter">Not this quarter</option>
@@ -195,6 +245,26 @@ export function UnitsTable({
           <Button variant="outline" onClick={download} disabled={busy || !picked.length}>
             <Download /> Download PPTX
           </Button>
+          {canWork ? (
+            <>
+              <Button
+                variant="outline"
+                onClick={drafts}
+                disabled={busy || !picked.length}
+                data-testid="make-drafts"
+              >
+                <Mail /> Make drafts
+              </Button>
+              <Button
+                variant="outline"
+                onClick={sent}
+                disabled={busy || !picked.length}
+                data-testid="mark-sent"
+              >
+                <Send /> Mark sent
+              </Button>
+            </>
+          ) : null}
         </span>
       </div>
 

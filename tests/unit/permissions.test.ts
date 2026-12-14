@@ -6,7 +6,7 @@ import { canManageProjects } from "@/features/projects/permissions";
 import { canWriteTemplates } from "@/features/templates/permissions";
 import { canManageCycles, canSeeCycleData, canSeeStorage } from "@/features/cycles/permissions";
 import { canManageToolSettings } from "@/features/settings/permissions";
-import { canWorkCycle } from "@/features/units/permissions";
+import { canReopen, canWorkCycle } from "@/features/units/permissions";
 import { navItemsFor } from "@/components/shell/nav-config";
 import type { AppRole } from "@/lib/roles";
 
@@ -52,6 +52,13 @@ describe("photos and generating: admin and client relations", () => {
     expect(canWorkCycle(as("client_relations", false))).toBe(false));
 });
 
+describe("re-opening a Sent newsletter: admin only", () => {
+  it("admin CAN", () => expect(canReopen(admin)).toBe(true));
+  it.each([designer, relations, viewer])("%o CANNOT", (user) =>
+    expect(canReopen(user)).toBe(false),
+  );
+});
+
 describe("projects and settings: admin only", () => {
   it("admin CAN edit projects and settings", () => {
     expect(canManageProjects(admin)).toBe(true);
@@ -72,6 +79,8 @@ describe("menu", () => {
       "Home",
       "Units",
       "Photos",
+      "Converted",
+      "Clients",
       "Templates",
       "Projects",
       "Import",
@@ -80,14 +89,16 @@ describe("menu", () => {
     ]));
   it("designer sees Templates, not Home or Import", () =>
     expect(labels("designer")).toEqual(["Templates", "Settings"]));
-  it("client relations see Units and Photos; viewers Units only; no admin screens", () => {
+  it("client relations see the working screens; viewers Units and Clients; no admin screens", () => {
     expect(labels("client_relations")).toEqual([
       "Home",
       "Units",
       "Photos",
+      "Converted",
+      "Clients",
       "Templates",
       "Settings",
     ]);
-    expect(labels("member")).toEqual(["Home", "Units", "Templates", "Settings"]);
+    expect(labels("member")).toEqual(["Home", "Units", "Clients", "Templates", "Settings"]);
   });
 });

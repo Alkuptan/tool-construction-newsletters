@@ -42,3 +42,20 @@ export const recordNewsletterSchema = z.object({
 });
 
 export type RecordPhotoInput = z.infer<typeof recordPhotoSchema>;
+
+export const recordConvertedSchema = z
+  .object({
+    unitId: id,
+    pdfPath: z.string().min(1).max(400).optional(),
+    jpgPath: z.string().min(1).max(400).optional(),
+  })
+  .refine((v) => v.pdfPath || v.jpgPath, "Choose a PDF or a JPEG.");
+
+export const approveSchema = unitIdsSchema;
+
+export const markSentSchema = unitIdsSchema.extend({
+  /** the day it was sent; today when left out */
+  sentOn: z.iso.date().optional(),
+});
+
+export const reopenSchema = z.object({ unitId: id });

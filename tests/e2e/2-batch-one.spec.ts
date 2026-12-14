@@ -113,6 +113,8 @@ test("client relations sees the cycle and templates but cannot upload or import"
     "Home",
     "Units",
     "Photos",
+    "Converted",
+    "Clients",
     "Templates",
     "Settings",
   ]);

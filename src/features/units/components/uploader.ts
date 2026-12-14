@@ -102,6 +102,7 @@ export async function uploadPhotos(
       onItem(index, "failed", lastError);
     },
   );
-  await photosUploaded();
+  const unitIds = [...new Set(items.flatMap((i) => i.unitIds))];
+  if (unitIds.length) await photosUploaded({ unitIds });
   return counts;
 }

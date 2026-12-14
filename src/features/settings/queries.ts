@@ -6,6 +6,8 @@ export type ToolSettings = {
   photoQuality: number;
   photoKeepOriginals: boolean;
   ccEmails: string[];
+  emailSubject: string;
+  emailBody: string;
 };
 
 /** Admin only (RLS); null for anyone else. */
@@ -19,5 +21,7 @@ export async function getToolSettings(): Promise<ToolSettings | null> {
     photoQuality: Number(data.photo_quality),
     photoKeepOriginals: data.photo_keep_originals,
     ccEmails: data.cc_emails,
+    emailSubject: data.email_subject,
+    emailBody: data.email_body,
   };
 }
