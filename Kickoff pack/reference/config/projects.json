@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "defaultTemplate": "Default template.pptx",
+  "projects": [
+    { "name": "Art Island",          "template": "Art Island template.pptx",             "aliases": ["Art Island"] },
+    { "name": "Fairway SF",          "template": "Fairways template.pptx",               "aliases": ["Fairway SF", "Fairways", "Fairway"] },
+    { "name": "Fanadir Seafront",    "template": "Fanadir Seafront Villa template.pptx", "aliases": ["FSF", "Fanadir Seafront", "Fanadir Seafront Villa", "Fanadir Seafront Villas"] },
+    { "name": "Fanadir Shores",      "template": "",                                     "aliases": ["Fanadir Shores"] },
+    { "name": "Kamaran K5",          "template": "Kamaran template.pptx",                "aliases": ["Kamaran K5", "Kamaran 5", "Kamaran"], "unitPattern": "^K[1-5]-" },
+    { "name": "Kamaran K6",          "template": "Kamaran template.pptx",                "aliases": ["Kamaran K6", "Kamaran 6"],            "unitPattern": "^K6-" },
+    { "name": "North Bay 1",         "template": "North Bay template.pptx",              "aliases": ["North Bay 1", "NorthBay 1", "North Bay"] },
+    { "name": "North Bay 2",         "template": "North Bay template.pptx",              "aliases": ["North Bay 2", "NorthBay 2"] },
+    { "name": "Shedwan Pocket",      "template": "Shedwan template.pptx",                "aliases": ["Shedwan Pocket", "Shedwan"] },
+    { "name": "Sheraton Miramar",    "template": "Sheraton Miramar template.pptx",       "aliases": ["Sheraton Miramar", "Miramar"] },
+    { "name": "The Nines Pocket 02", "template": "The Nines template.pptx",              "aliases": ["The Nines Pocket 02", "The Nines"] },
+    { "name": "Tuban Apartments",    "template": "",                                     "aliases": ["Tuban 1 Apt", "Tuban Apartments", "Tuban Apt"] },
+    { "name": "Tuban Townhouses",    "template": "",                                     "aliases": ["Tuban 1 TH", "Tuban Townhouses", "Tuban TH"] },
+    { "name": "Tuban Villas",        "template": "",                                     "aliases": ["Tuban 1 SA", "Tuban Villas"] },
+    { "name": "Special Units",       "template": "",                                     "aliases": ["Special Units"] },
+    { "name": "Ancient Sands",       "template": "Ancient sands template.pptx",          "aliases": ["Ancient Sands"] },
+    { "name": "Ancient Hill",        "template": "Ancient Hill template.pptx",           "aliases": ["Ancient Hill"] },
+    { "name": "ASB3",                "template": "ASB3 template.pptx",                   "aliases": ["ASB3"] },
+    { "name": "Cyan the Range",      "template": "Cyan the range template.pptx",         "aliases": ["Cyan the Range", "Cyan"] },
+    { "name": "Fanadir Marina",      "template": "Fanadir Marina template.pptx",         "aliases": ["Fanadir Marina"] },
+    { "name": "New Sabina",          "template": "New Sabina template.pptx",             "aliases": ["New Sabina"] }
+  ]
+}

@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newsletter Studio</title>
+<style>
+  :root {
+    --sand: #E5CFB7; --sand-2: #F4ECE1; --sand-3: #FBF8F3; --brown: #9C845A; --brown-d: #6E5A38;
+    --ink: #2B2620; --muted: #7A7064; --line: #E3D9CB; --ok: #2E7D4F; --warn: #B7791F; --bad: #C0392B;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--sand-3); }
+  header { background: var(--sand); padding: 14px 28px; display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header .sub { color: var(--brown-d); font-size: 13px; }
+  header .ver { margin-left: auto; color: var(--brown-d); font-size: 12px; }
+  main { max-width: 1320px; margin: 0 auto; padding: 18px 28px 80px; }
+  .banner { padding: 12px 16px; border-radius: var(--radius); background: #FDECEA; color: var(--bad); margin-bottom: 14px; display: none; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-height: 128px; }
+  .step h3 { margin: 0; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .step h3 .n { width: 20px; height: 20px; border-radius: 50%; background: var(--sand); display: inline-grid; place-items: center; font-size: 11px; }
+  .step.done h3 .n { background: var(--ok); color: #fff; }
+  .step .info { color: var(--muted); font-size: 12px; word-break: break-word; flex: 1; }
+  .step .info b { color: var(--ink); font-weight: 600; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button, .btn { font: inherit; border: 1px solid var(--brown); background: #fff; color: var(--brown-d); border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+  button:hover { background: var(--sand-2); }
+  button.primary { background: var(--brown); color: #fff; border-color: var(--brown); }
+  button.primary:hover { background: var(--brown-d); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.small { padding: 3px 8px; font-size: 12px; }
+  input[type=text], select { font: inherit; border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; background: #fff; }
+  label.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 14px; }
+  .panel > .ph { padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .panel > .ph h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .panel > .ph .count { color: var(--muted); font-size: 12px; }
+  .panel > .pb { padding: 0; max-height: 560px; overflow: auto; }
+  .panel.collapsed > .pb { display: none; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { position: sticky; top: 0; background: var(--sand-2); font-weight: 600; font-size: 12px; z-index: 1; }
+  tr.unit:hover td { background: var(--sand-3); cursor: pointer; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .thumb { width: 66px; height: 46px; border-radius: 5px; object-fit: cover; background: var(--sand-2); display: block; }
+  .thumb.empty { border: 1px dashed var(--line); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .b-ok { background: #E3F2E8; color: var(--ok); } .b-warn { background: #FDF3E1; color: var(--warn); } .b-bad { background: #FDECEA; color: var(--bad); } .b-mute { background: #EFEDEA; color: var(--muted); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); border-radius: 14px; padding: 2px 10px; font-size: 12px; cursor: pointer; background: #fff; color: var(--ink); }
+  .chip.on { background: var(--brown); color: #fff; border-color: var(--brown); }
+  .muted { color: var(--muted); } .small { font-size: 12px; } .warn { color: var(--warn); } .bad { color: var(--bad); } .ok { color: var(--ok); }
+  .gen { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 14px; }
+  .progress { height: 10px; background: var(--sand-2); border-radius: 6px; overflow: hidden; }
+  .progress > div { height: 100%; width: 0; background: var(--brown); transition: width .2s; }
+  #log { background: #1F1B16; color: #EDE3D4; font: 12px/1.5 Consolas, monospace; padding: 10px 12px; border-radius: 8px; height: 190px; overflow: auto; white-space: pre-wrap; }
+  #log .e { color: #FF8A80; } #log .w { color: #FFD180; } #log .o { color: #A5D6A7; }
+  /* modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(30, 24, 16, .55); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; border-radius: 12px; width: min(1180px, 94vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
+  .modal .mh { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: center; }
+  .modal .mh h2 { margin: 0; font-size: 16px; }
+  .modal .mb { padding: 14px 16px; overflow: auto; }
+  .slots { display: flex; gap: 14px; margin-bottom: 14px; }
+  .slot { flex: 0 0 260px; border: 2px solid var(--line); border-radius: 10px; padding: 8px; cursor: pointer; }
+  .slot.active { border-color: var(--brown); box-shadow: 0 0 0 3px var(--sand); }
+  .slot img, .slot .ph { width: 100%; height: 160px; object-fit: cover; border-radius: 6px; background: var(--sand-2); display: grid; place-items: center; color: var(--muted); }
+  .slot .cap { font-size: 12px; margin-top: 4px; display: flex; justify-content: space-between; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .ph-card { border: 2px solid transparent; border-radius: 8px; padding: 4px; cursor: pointer; background: var(--sand-3); }
+  .ph-card:hover { border-color: var(--sand); }
+  .ph-card.sel1, .ph-card.sel2 { border-color: var(--brown); }
+  .ph-card img { width: 100%; height: 115px; object-fit: cover; border-radius: 5px; display: block; background: var(--sand-2); }
+  .ph-card .cap { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 4px; margin-top: 3px; }
+  .ph-card .tag { background: var(--brown); color: #fff; border-radius: 4px; padding: 0 5px; font-weight: 600; }
+  .kbd { font-size: 11px; color: var(--muted); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Newsletter Studio</h1>
+  <span class="sub">Construction update newsletters: photos + Excel → PowerPoint</span>
+  <span class="ver">v1.0</span>
+</header>
+<main>
+  <div class="banner" id="banner"></div>
+
+  <div class="steps">
+    <div class="step" id="st-tool">
+      <h3><span class="n">1</span>Tool folder</h3>
+      <div class="info" id="toolInfo">The folder that contains <b>Templates</b> and <b>config</b>. Chosen once; remembered.</div>
+      <div class="row"><button id="btnTool" class="primary">Choose tool folder…</button><button id="btnToolReconnect" class="hidden">Reconnect</button></div>
+    </div>
+    <div class="step" id="st-excel">
+      <h3><span class="n">2</span>Units Excel</h3>
+      <div class="info" id="excelInfo">The quarterly "Units for Photography" workbook (Per Unit / Per Project sheets).</div>
+      <div class="row">
+        <button id="btnExcel" class="primary">Choose Excel…</button>
+        <input type="file" id="fileExcel" accept=".xlsx,.xlsm" class="hidden">
+        <select id="selSheet" class="hidden" title="Which unit sheet(s) to use"></select>
+      </div>
+    </div>
+    <div class="step" id="st-photos">
+      <h3><span class="n">3</span>Photos folder</h3>
+      <div class="info" id="photosInfo">The folder as delivered by the photographer (Project / Unit / photos), downloaded from Drive.</div>
+      <div class="row"><button id="btnPhotos" class="primary">Choose photos folder…</button><button id="btnPhotosReconnect" class="hidden">Reconnect</button><button id="btnRescan" class="hidden small">Rescan</button></div>
+    </div>
+    <div class="step" id="st-gen">
+      <h3><span class="n">4</span>Newsletter details</h3>
+      <div class="info">
+        <div class="row" style="margin-bottom:6px"><span style="width:88px">Period</span><input type="text" id="inPeriod" placeholder="Q3-2026" style="width:130px" title="Fills {{Date}} on the newsletter"></div>
+        <div class="row"><span style="width:88px">Photo date</span><input type="text" id="inPhotoDate" placeholder="auto (from photo)" style="width:130px" title="Leave blank to read the date from each photo"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel collapsed" id="pnlProjects">
+    <div class="ph">
+      <h2>Projects &amp; templates</h2><span class="count" id="projCount"></span>
+      <span class="muted small">Pick the template per project. Project progress / header come from the "Per Project" sheet.</span>
+      <span style="margin-left:auto" class="row"><button id="btnSaveCfg" class="small">Save as default</button><button class="small" data-toggle="pnlProjects">Show / hide</button></span>
+    </div>
+    <div class="pb"><table><thead><tr><th>Project</th><th>Excel name(s)</th><th class="num">Units</th><th class="num">With photos</th><th>Template</th><th class="num">Project progress</th><th>Header</th><th>Checks</th></tr></thead><tbody id="tbProjects"></tbody></table></div>
+  </div>
+
+  <div class="panel collapsed" id="pnlFolders">
+    <div class="ph">
+      <h2>Photo folders</h2><span class="count" id="folderCount"></span>
+      <div class="chips" id="folderChips"></div>
+      <span style="margin-left:auto"><button class="small" data-toggle="pnlFolders">Show / hide</button></span>
+    </div>
+    <div class="pb"><table><thead><tr><th style="width:80px"></th><th>Folder</th><th class="num">Photos</th><th>Matched unit</th><th>Assign to unit</th></tr></thead><tbody id="tbFolders"></tbody></table></div>
+    <datalist id="dlUnits"></datalist>
+  </div>
+
+  <div class="panel" id="pnlUnits">
+    <div class="ph">
+      <h2>Units</h2><span class="count" id="unitCount"></span>
+      <div class="chips" id="unitChips"></div>
+      <input type="text" id="inSearch" placeholder="Search unit / project…" style="width:200px">
+      <span style="margin-left:auto" class="row">
+        <button class="small" id="btnSelAll">Select all shown</button><button class="small" id="btnSelNone">Clear shown</button>
+      </span>
+    </div>
+    <div class="pb"><table><thead><tr><th style="width:30px"></th><th>Project</th><th>Unit</th><th>Status</th><th class="num">POC</th><th class="num">Photos</th><th>Image 1</th><th>Image 2</th><th>Template</th><th>State</th></tr></thead><tbody id="tbUnits"></tbody></table>
+      <div id="unitsEmpty" class="muted" style="padding:18px">Choose the Excel file to see units.</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ph"><h2>Generate</h2><span class="count" id="genCount"></span></div>
+    <div class="gen">
+      <div>
+        <div class="row" style="margin-bottom:10px">
+          <span style="width:110px">Output folder</span><span id="outInfo" class="muted small" style="flex:1">Tool folder\Output</span><button class="small" id="btnOut">Change…</button>
+        </div>
+        <div class="row" style="margin-bottom:10px">
+          <span style="width:110px">Also save photos</span>
+          <select id="selPhotoCopy">
+            <option value="none">No</option>
+            <option value="selected">Selected 2 photos, renamed Unit_1 / Unit_2</option>
+            <option value="all">All unit photos, renamed Unit_1 … Unit_n</option>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:14px">
+          <span style="width:110px">Photo quality</span>
+          <select id="selQuality">
+            <option value="220">Email (220 dpi, smaller)</option>
+            <option value="300" selected>Print (300 dpi)</option>
+          </select>
+        </div>
+        <div class="row"><button class="primary" id="btnGenerate" disabled>Generate newsletters</button><button id="btnStop" class="hidden">Stop</button></div>
+        <div class="progress" style="margin-top:14px"><div id="prog"></div></div>
+        <div class="small muted" id="progText" style="margin-top:6px"></div>
+        <div class="small" id="afterGen" style="margin-top:10px"></div>
+      </div>
+      <div id="log"></div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="mh">
+      <button class="small" id="mPrev" title="Previous unit (←)">◀</button>
+      <h2 id="mTitle"></h2><span class="muted small" id="mSub"></span>
+      <span style="margin-left:auto" class="row">
+        <span class="kbd">Click a photo to place it · ← → change unit · Esc close</span>
+        <label class="chk small"><input type="checkbox" id="mInclude"> Include</label>
+        <button class="small" id="mSwap">Swap</button>
+        <button class="small" id="mNext" title="Next unit (→)">▶</button>
+        <button class="small primary" id="mClose">Done</button>
+      </span>
+    </div>
+    <div class="mb">
+      <div class="slots" id="mSlots"></div>
+      <div class="grid" id="mGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Newsletter Studio v1.0 — single-file, offline, no dependencies.
+   Runs in Microsoft Edge / Google Chrome (File System Access API).
+   ===================================================================== */
+
+const VERSION = '1.0';
+const FALLBACK_CONFIG = { version: 1, defaultTemplate: 'Default template.pptx', projects: [] };
+const IMG_EXT = /\.(jpe?g|png|webp)$/i;
+const SKIP_EXT = /\.(heic|heif|cr2|cr3|nef|arw|dng|raw|tif|tiff)$/i;
+
+/* ---------------------------------------------------------------- utils */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9%]/g, '');
+const ukey = s => String(s ?? '').trim().toUpperCase().replace(/[\s_.]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+const ukeyLoose = s => ukey(s).replace(/-/g, '');
+const natCmp = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+const safeName = s => String(s).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '') || 'Untitled';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmtDate = d => `${String(d.getDate()).padStart(2, '0')}-${MONTHS[d.getMonth()]}-${d.getFullYear()}`;
+const fmtPct = v => {
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'string') { const n = parseFloat(v.replace('%', '')); if (isNaN(n)) return v; v = v.includes('%') ? n / 100 : n; }
+  if (v > 1.0000001) v = v / 100;
+  return Math.floor(v * 100 + 1e-6) + '%';
+};
+function fmtValue(v, header) {
+  if (v === null || v === undefined) return '';
+  if (v instanceof Date) return fmtDate(v);
+  const h = String(header || '');
+  if (typeof v === 'number') {
+    if (/poc|progress|%/i.test(h)) return fmtPct(v);
+    if (/value|amount/i.test(h)) return Math.round(v).toLocaleString('en-US') + ' L.E';
+    return Number.isInteger(v) ? String(v) : String(+v.toFixed(4));
+  }
+  return String(v).trim();
+}
+function levenshtein(a, b) {
+  if (a === b) return 0; if (!a.length) return b.length; if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/* ------------------------------------------------------------ zip (OPC) */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function pipeBytes(u8, ts) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ts)).arrayBuffer()); }
+const inflateRaw = u8 => pipeBytes(u8, new DecompressionStream('deflate-raw'));
+const deflateRaw = u8 => pipeBytes(u8, new CompressionStream('deflate-raw'));
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+/** Read a zip: returns Map(name -> {method, raw, crc, usize}); data stays compressed until asked for. */
+function unzip(buffer) {
+  const u8 = new Uint8Array(buffer), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('Not a valid Office file (zip end record missing)');
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const out = new Map();
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('Corrupt zip directory');
+    const method = dv.getUint16(p + 10, true), crc = dv.getUint32(p + 16, true), csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), loff = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+    const start = loff + 30 + dv.getUint16(loff + 26, true) + dv.getUint16(loff + 28, true);
+    if (!name.endsWith('/')) out.set(name, { method, raw: u8.subarray(start, start + csize), crc, usize });
+    p += 46 + nlen + elen + clen;
+  }
+  return out;
+}
+async function entryBytes(e) {
+  if (e.data) return e.data;
+  if (e.method === 0) return e.raw;
+  if (e.method === 8) return inflateRaw(e.raw);
+  throw new Error('Unsupported zip compression method ' + e.method);
+}
+async function entryText(e) { return dec.decode(await entryBytes(e)); }
+
+/** Build a zip Blob from [{name, ...entry}] where entry is either an unchanged {method,raw,crc,usize}
+    or new {data: Uint8Array, compress: bool}. */
+async function zipBuild(list) {
+  const parts = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dtime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const ddate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  for (const e of list) {
+    let method, raw, crc, usize;
+    if (e.data) {
+      crc = crc32(e.data); usize = e.data.length;
+      if (e.compress) { raw = await deflateRaw(e.data); method = 8; } else { raw = e.data; method = 0; }
+    } else ({ method, raw, crc, usize } = e);
+    const nameB = enc.encode(e.name);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
+    lh.setUint16(10, dtime, true); lh.setUint16(12, ddate, true); lh.setUint32(14, crc, true); lh.setUint32(18, raw.length, true);
+    lh.setUint32(22, usize, true); lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nameB, raw);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, method, true);
+    ch.setUint16(12, dtime, true); ch.setUint16(14, ddate, true); ch.setUint32(16, crc, true); ch.setUint32(20, raw.length, true); ch.setUint32(24, usize, true);
+    ch.setUint16(28, nameB.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nameB);
+    offset += 30 + nameB.length + raw.length;
+  }
+  const cdSize = central.reduce((s, b) => s + b.length, 0);
+  const eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, list.length, true); eo.setUint16(10, list.length, true);
+  eo.setUint32(12, cdSize, true); eo.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(eo.buffer)], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+}
+
+/* ------------------------------------------------------------------ xml */
+const NS = {
+  a: 'http://schemas.openxmlformats.org/drawingml/2006/main',
+  p: 'http://schemas.openxmlformats.org/presentationml/2006/main',
+  r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+  rel: 'http://schemas.openxmlformats.org/package/2006/relationships',
+  ct: 'http://schemas.openxmlformats.org/package/2006/content-types',
+};
+const REL_IMAGE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
+function parseXml(text, what) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Could not read XML: ' + what);
+  return doc;
+}
+function serializeXml(doc) {
+  let s = new XMLSerializer().serializeToString(doc);
+  if (!s.startsWith('<?xml')) s = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + s;
+  return s;
+}
+const byTag = (el, ns, tag) => Array.from(el.getElementsByTagNameNS(ns, tag));
+
+/* ----------------------------------------------------------------- xlsx */
+function colIndex(ref) { let n = 0; for (const ch of ref.replace(/\d+$/, '')) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; }
+function isDateFormat(id, code) {
+  if ((id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58)) return true;
+  if (!code) return false;
+  const c = code.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '');
+  return /[dy]/i.test(c) || /(^|[^a-z])m{1,5}([^a-z]|$)/i.test(c) && !/0/.test(c);
+}
+async function readXlsx(buffer) {
+  const z = unzip(buffer);
+  const get = async n => { const e = z.get(n); return e ? entryText(e) : null; };
+  const wb = parseXml(await get('xl/workbook.xml'), 'workbook');
+  const relsDoc = parseXml(await get('xl/_rels/workbook.xml.rels'), 'workbook rels');
+  const rels = {};
+  for (const r of relsDoc.getElementsByTagName('Relationship')) rels[r.getAttribute('Id')] = r.getAttribute('Target');
+  const shared = [];
+  const ssText = await get('xl/sharedStrings.xml');
+  if (ssText) {
+    const ss = parseXml(ssText, 'shared strings');
+    for (const si of ss.getElementsByTagName('si')) {
+      let s = ''; for (const t of si.getElementsByTagName('t')) if (t.parentNode.nodeName !== 'rPh') s += t.textContent;
+      shared.push(s);
+    }
+  }
+  const dateStyles = new Set();
+  const stText = await get('xl/styles.xml');
+  if (stText) {
+    const st = parseXml(stText, 'styles');
+    const custom = {};
+    for (const f of st.getElementsByTagName('numFmt')) custom[f.getAttribute('numFmtId')] = f.getAttribute('formatCode');
+    const xfs = st.getElementsByTagName('cellXfs')[0];
+    if (xfs) Array.from(xfs.getElementsByTagName('xf')).forEach((xf, i) => {
+      const id = +xf.getAttribute('numFmtId'); if (isDateFormat(id, custom[id])) dateStyles.add(i);
+    });
+  }
+  const sheets = [];
+  for (const s of wb.getElementsByTagName('sheet')) {
+    const rid = s.getAttributeNS(NS.r, 'id') || s.getAttribute('r:id');
+    let target = rels[rid]; if (!target) continue;
+    target = target.startsWith('/') ? target.slice(1) : 'xl/' + target.replace(/^\.\//, '');
+    const text = await get(target); if (!text) continue;
+    const doc = parseXml(text, 'sheet ' + s.getAttribute('name'));
+    const rows = [];
+    for (const row of doc.getElementsByTagName('row')) {
+      const ri = +row.getAttribute('r') - 1; const arr = [];
+      for (const c of row.getElementsByTagName('c')) {
+        const ci = colIndex(c.getAttribute('r') || 'A1'); const t = c.getAttribute('t'); const sIdx = +(c.getAttribute('s') || 0);
+        const vEl = c.getElementsByTagName('v')[0]; let v = vEl ? vEl.textContent : null;
+        if (t === 's') v = shared[+v] ?? '';
+        else if (t === 'inlineStr') v = Array.from(c.getElementsByTagName('t')).map(x => x.textContent).join('');
+        else if (t === 'b') v = v === '1';
+        else if (t === 'str' || t === 'e') v = v ?? '';
+        else if (v !== null) { v = +v; if (dateStyles.has(sIdx) && v > 0 && v < 2958466) v = new Date(Math.round((v - 25569) * 864e5) + new Date().getTimezoneOffset() * 6e4); }
+        if (typeof v === 'string') v = v.replace(/ /g, ' ');
+        arr[ci] = v;
+      }
+      rows[ri] = arr;
+    }
+    sheets.push({ name: s.getAttribute('name'), rows });
+  }
+  return sheets;
+}
+
+/** Find tables in a workbook: unit sheets (have a unit column) and the project sheet. */
+function analyseWorkbook(sheets) {
+  const unitSheets = [], projectRows = [];
+  for (const sh of sheets) {
+    let hIdx = -1, header = null;
+    for (let i = 0; i < Math.min(sh.rows.length, 25); i++) {
+      const r = sh.rows[i]; if (!r) continue;
+      const cells = r.map(c => typeof c === 'string' ? c.trim() : '');
+      if (cells.some(c => /^projects?$/i.test(c)) || cells.some(c => /unit/i.test(c))) { hIdx = i; header = cells; break; }
+    }
+    if (hIdx < 0) continue;
+    const find = re => header.findIndex(h => h && re.test(h));
+    const col = {
+      project: find(/^projects?$/i), unit: find(/unit|building/i), delivery: find(/delivery/i),
+      poc: find(/^poc|progress %|^progress/i), status: find(/^status$/i), desc: find(/^description$/i),
+      header: find(/^header$/i), export: find(/^(export|include)$/i),
+    };
+    const body = sh.rows.slice(hIdx + 1).filter(r => r && r.some(c => c !== null && c !== undefined && c !== ''));
+    const rowObj = r => { const o = {}; header.forEach((h, i) => { if (h) o[h] = r[i] ?? null; }); return o; };
+    if (col.unit >= 0) {
+      const units = body.filter(r => r[col.unit] !== null && r[col.unit] !== undefined && String(r[col.unit]).trim() !== '').map(r => ({
+        code: String(r[col.unit]).trim(), project: col.project >= 0 ? String(r[col.project] ?? '').trim() : '',
+        poc: col.poc >= 0 ? r[col.poc] : null, status: col.status >= 0 ? (r[col.status] ?? '') : '', desc: col.desc >= 0 ? (r[col.desc] ?? '') : '',
+        delivery: col.delivery >= 0 ? r[col.delivery] : null,
+        export: col.export >= 0 ? /^y(es)?$/i.test(String(r[col.export] ?? '').trim()) : null,
+        raw: rowObj(r), sheet: sh.name,
+      }));
+      unitSheets.push({ name: sh.name, units });
+    } else if (col.project >= 0 && (col.poc >= 0 || col.header >= 0)) {
+      for (const r of body) if (r[col.project]) projectRows.push({
+        name: String(r[col.project]).trim(), poc: col.poc >= 0 ? r[col.poc] : null,
+        header: col.header >= 0 ? String(r[col.header] ?? '').trim() : '', desc: col.desc >= 0 ? String(r[col.desc] ?? '').trim() : '',
+      });
+    }
+  }
+  return { unitSheets, projectRows };
+}
+
+/* ----------------------------------------------------------------- exif */
+async function exifDate(file) {
+  try {
+    const dv = new DataView(await file.slice(0, 196608).arrayBuffer());
+    if (dv.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while (o + 4 < dv.byteLength) {
+      const marker = dv.getUint16(o), len = dv.getUint16(o + 2);
+      if ((marker & 0xFF00) !== 0xFF00) break;
+      if (marker === 0xFFE1 && dv.getUint32(o + 4) === 0x45786966) return tiffDate(dv, o + 10);
+      if (marker === 0xFFDA) break;
+      o += 2 + len;
+    }
+  } catch (e) { /* unreadable EXIF: ignore */ }
+  return null;
+}
+function tiffDate(dv, t) {
+  const le = dv.getUint16(t) === 0x4949;
+  const g16 = i => dv.getUint16(i, le), g32 = i => dv.getUint32(i, le);
+  const ifd = off => { const n = g16(t + off), tags = {}; for (let i = 0; i < n; i++) { const e = t + off + 2 + i * 12; tags[g16(e)] = { count: g32(e + 4), at: e + 8 }; } return tags; };
+  const str = tag => { if (!tag) return null; const off = tag.count > 4 ? t + g32(tag.at) : tag.at; let s = ''; for (let i = 0; i < tag.count - 1; i++) s += String.fromCharCode(dv.getUint8(off + i)); return s; };
+  const i0 = ifd(g32(t + 4));
+  let s = null;
+  if (i0[0x8769]) { const ex = ifd(g32(i0[0x8769].at)); s = str(ex[0x9003]) || str(ex[0x9004]); }
+  s = s || str(i0[0x0132]);
+  const m = /^(\d{4}):(\d{2}):(\d{2})/.exec(s || '');
+  return m && +m[1] > 1990 ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+
+/* --------------------------------------------------------------- images */
+async function renderPhoto(file, aspect, targetW, quality = 0.86) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  try {
+    const iw = bmp.width, ih = bmp.height;
+    let sw = iw, sh = iw / aspect; if (sh > ih) { sh = ih; sw = ih * aspect; }
+    const sx = (iw - sw) / 2, sy = (ih - sh) / 2;
+    const tw = Math.max(1, Math.min(Math.round(targetW), Math.round(sw))), th = Math.max(1, Math.round(tw / aspect));
+    const c = new OffscreenCanvas(tw, th), g = c.getContext('2d');
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, sx, sy, sw, sh, 0, 0, tw, th);
+    const blob = await c.convertToBlob({ type: 'image/jpeg', quality });
+    return new Uint8Array(await blob.arrayBuffer());
+  } finally { bmp.close(); }
+}
+const thumbCache = new Map(), thumbWaiters = new Map();
+let thumbActive = 0; const thumbQueue = [];
+function getThumb(photo) {
+  if (thumbCache.has(photo.path)) return Promise.resolve(thumbCache.get(photo.path));
+  if (thumbWaiters.has(photo.path)) return thumbWaiters.get(photo.path);
+  const pr = new Promise(res => { thumbQueue.push({ photo, res }); pumpThumbs(); });
+  thumbWaiters.set(photo.path, pr); return pr;
+}
+function pumpThumbs() {
+  while (thumbActive < 3 && thumbQueue.length) {
+    const { photo, res } = thumbQueue.shift(); thumbActive++;
+    (async () => {
+      let url = '';
+      try {
+        const file = await photo.handle.getFile();
+        const bmp = await createImageBitmap(file, { resizeWidth: 360, resizeQuality: 'medium', imageOrientation: 'from-image' });
+        const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+        url = URL.createObjectURL(await c.convertToBlob({ type: 'image/jpeg', quality: 0.8 }));
+      } catch (e) { url = ''; }
+      thumbCache.set(photo.path, url); thumbWaiters.delete(photo.path); res(url);
+      thumbActive--; pumpThumbs();
+    })();
+  }
+}
+function fillThumbs(root) {
+  for (const img of root.querySelectorAll('img[data-path]')) {
+    const photo = state.photoByPath.get(img.dataset.path); if (!photo) continue;
+    getThumb(photo).then(u => { if (img.dataset.path === photo.path && u) img.src = u; });
+  }
+}
+
+/* ----------------------------------------------------- persistent store */
+const idb = {
+  db: null,
+  open() { return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => { const r = indexedDB.open('newsletter-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error); }); },
+  async get(k) { const db = await this.open(); return new Promise(res => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); }); },
+  async set(k, v) { const db = await this.open(); return new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => res(); }); },
+};
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('nls.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('nls.' + k, JSON.stringify(v)); } catch { } },
+};
+async function ensurePermission(handle, mode, ask) {
+  const opts = { mode };
+  if (await handle.queryPermission(opts) === 'granted') return true;
+  if (!ask) return false;
+  return (await handle.requestPermission(opts)) === 'granted';
+}
+
+/* ---------------------------------------------------------------- state */
+const state = {
+  toolDir: null, photosDir: null, outDir: null,
+  config: FALLBACK_CONFIG, configFound: false,
+  templates: new Map(),        // file name -> {name, handle, info, zip}
+  workbook: null, excelName: '', sheetChoice: '__all__',
+  projectRows: [],
+  units: new Map(), unitOrder: [],
+  photos: [], photoByPath: new Map(), groups: new Map(),
+  sel: {}, assign: {},         // persisted: unitKey -> [path1, path2]; groupDir -> unitKey
+  incl: {},                    // persisted include overrides: unitKey -> bool
+  unitFilter: 'photos', folderFilter: 'unmatched', search: '',
+  running: false, stop: false,
+};
+
+function log(msg, cls) {
+  const el = $('log'); const line = document.createElement('div');
+  if (cls) line.className = cls; line.textContent = msg; el.appendChild(line); el.scrollTop = el.scrollHeight;
+}
+function banner(msg) { const b = $('banner'); b.innerHTML = msg; b.style.display = msg ? 'block' : 'none'; }
+
+/* ------------------------------------------------------------ templates */
+async function loadTool(dir) {
+  state.toolDir = dir; state.templates.clear();
+  let tdir;
+  try { tdir = await dir.getDirectoryHandle('Templates'); }
+  catch { $('toolInfo').innerHTML = `<span class="bad">No <b>Templates</b> folder inside "${esc(dir.name)}". Choose the Newsletter Studio folder.</span>`; return false; }
+  for await (const [name, h] of tdir.entries()) {
+    if (h.kind === 'file' && /\.pptx$/i.test(name) && !name.startsWith('~$')) state.templates.set(name, { name, handle: h, info: null, zip: null });
+  }
+  for (const t of state.templates.values()) {
+    try { t.info = await inspectTemplate(t); } catch (e) { t.info = { error: e.message, frames: [], placeholders: [] }; }
+  }
+  state.config = FALLBACK_CONFIG; state.configFound = false;
+  try {
+    const cdir = await dir.getDirectoryHandle('config');
+    const f = await (await cdir.getFileHandle('projects.json')).getFile();
+    state.config = JSON.parse(await f.text()); state.configFound = true;
+  } catch (e) { if (e instanceof SyntaxError) log('config/projects.json has a typo and was ignored: ' + e.message, 'e'); }
+  state.config.projects = state.config.projects || [];
+  if (!state.outDir) $('outInfo').textContent = dir.name + '\\Output';
+  $('toolInfo').innerHTML = `<b>${esc(dir.name)}</b><br>${state.templates.size} templates · ${state.config.projects.length} projects in config${state.configFound ? '' : ' <span class="warn">(config/projects.json not found)</span>'}`;
+  $('st-tool').classList.add('done');
+  return true;
+}
+async function templateZip(t) {
+  if (!t.zip) t.zip = unzip(await (await t.handle.getFile()).arrayBuffer());
+  return t.zip;
+}
+function slideNames(zip) { return [...zip.keys()].filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort(natCmp); }
+async function inspectTemplate(t) {
+  const zip = await templateZip(t);
+  const frames = [], placeholders = new Set();
+  for (const sn of slideNames(zip)) {
+    const doc = parseXml(await entryText(zip.get(sn)), t.name);
+    for (const p of byTag(doc, NS.a, 'p')) {
+      const txt = byTag(p, NS.a, 't').map(x => x.textContent).join('');
+      for (const m of txt.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)) placeholders.add(m[1]);
+    }
+    for (const pic of byTag(doc, NS.p, 'pic')) {
+      const f = picFrame(pic); if (f) frames.push({ ...f, slide: sn });
+    }
+  }
+  frames.sort((a, b) => a.n - b.n);
+  return { frames, placeholders: [...placeholders] };
+}
+function picFrame(pic) {
+  const c = byTag(pic, NS.p, 'cNvPr')[0]; if (!c) return null;
+  const m = /^image\s*(\d+)$/i.exec((c.getAttribute('name') || '').trim()); if (!m) return null;
+  const spPr = byTag(pic, NS.p, 'spPr')[0]; const xfrm = spPr && byTag(spPr, NS.a, 'xfrm')[0];
+  const ext = xfrm && Array.from(xfrm.childNodes).find(n => n.localName === 'ext');
+  const off = xfrm && Array.from(xfrm.childNodes).find(n => n.localName === 'off');
+  const cx = ext ? +ext.getAttribute('cx') : 0, cy = ext ? +ext.getAttribute('cy') : 0;
+  return { n: +m[1], cx, cy, x: off ? +off.getAttribute('x') : 0, aspect: cx && cy ? cx / cy : 4 / 3 };
+}
+function frameLabels(t) {
+  const fr = (t && t.info && t.info.frames) || [];
+  const xs = fr.map(f => f.x); const labels = {};
+  if (fr.length === 2 && xs[0] !== xs[1]) for (const f of fr) labels[f.n] = f.x === Math.min(...xs) ? 'left frame' : 'right frame';
+  return labels;
+}
+
+/* --------------------------------------------------- project resolution */
+function projectFor(excelProject, unitCode) {
+  const cfg = state.config.projects;
+  const n = norm(excelProject);
+  const byName = cfg.filter(p => [p.name, ...(p.aliases || [])].some(a => norm(a) === n));
+  const patOk = p => { try { return p.unitPattern && new RegExp(p.unitPattern, 'i').test(unitCode); } catch { return false; } };
+  if (byName.length === 1) return byName[0];
+  if (byName.length > 1) return byName.find(patOk) || byName[0];
+  const byPat = cfg.filter(patOk);
+  if (byPat.length) return byPat[0];
+  // unknown project: create a temporary entry so it shows up (and can be saved)
+  let tmp = cfg.find(p => p._temp && norm(p.name) === n);
+  if (!tmp) { tmp = { name: excelProject || '(no project)', template: '', aliases: [excelProject], _temp: true }; cfg.push(tmp); }
+  return tmp;
+}
+function projectInfo(p) {
+  const names = [p.name, ...(p.aliases || [])].map(norm);
+  return state.projectRows.find(r => names.includes(norm(r.name))) || null;
+}
+function templateFor(p) {
+  if (p.template && state.templates.has(p.template)) return { t: state.templates.get(p.template), isDefault: false };
+  const d = state.templates.get(state.config.defaultTemplate || 'Default template.pptx');
+  return { t: d || null, isDefault: true, missing: p.template && !state.templates.has(p.template) ? p.template : '' };
+}
+
+/* ------------------------------------------------------- build the model */
+function rebuild() {
+  state.units.clear(); state.unitOrder = [];
+  if (state.workbook) {
+    const sheets = state.sheetChoice === '__all__' ? state.workbook.unitSheets : state.workbook.unitSheets.filter(s => s.name === state.sheetChoice);
+    for (const sh of sheets) for (const u of sh.units) {
+      const key = ukey(u.code); if (!key || state.units.has(key)) continue;
+      const unit = { ...u, key, loose: ukeyLoose(u.code), project: projectFor(u.project, u.code), photos: [], img: [null, null] };
+      state.units.set(key, unit); state.unitOrder.push(key);
+    }
+  }
+  const loose = new Map(); for (const u of state.units.values()) loose.set(u.loose, loose.has(u.loose) ? null : u.key);
+  const match = name => { const k = ukey(name); if (state.units.has(k)) return k; const l = loose.get(ukeyLoose(name)); return l || null; };
+
+  // attach photos
+  for (const g of state.groups.values()) {
+    g.unitKey = null; g.auto = false; g.fileMatches = 0;
+    const manual = state.assign[g.dir];
+    if (manual && state.units.has(manual)) { g.unitKey = manual; }
+    else {
+      const segs = g.dir.split('/').filter(Boolean);
+      for (let i = segs.length - 1; i >= 0 && !g.unitKey; i--) { const k = match(segs[i]); if (k) { g.unitKey = k; g.auto = true; } }
+    }
+    if (g.unitKey) { state.units.get(g.unitKey).photos.push(...g.photos); continue; }
+    // flat folders: try file-name prefixes like "GV-63_1.jpg" (output of the old renamer)
+    for (const ph of g.photos) {
+      const stem = ph.name.replace(/\.[^.]+$/, '').replace(/[\s_-]*\(?\d{1,3}\)?$/, '');
+      const k = match(stem); if (k) { state.units.get(k).photos.push(ph); g.fileMatches++; }
+    }
+  }
+  for (const u of state.units.values()) {
+    u.photos.sort((a, b) => natCmp(a.name, b.name));
+    const saved = state.sel[u.key];
+    const pick = p => u.photos.find(x => x.path === p) || null;
+    if (saved) u.img = [pick(saved[0]), pick(saved[1])];
+    else {
+      // old-style Excel with "Image 1" / "Image 2" columns naming the photos
+      const byStem = v => v ? u.photos.find(x => norm(x.name.replace(/\.[^.]+$/, '')) === norm(v)) || null : null;
+      const i1 = byStem(u.raw['Image 1']), i2 = byStem(u.raw['Image 2']);
+      u.img = [i1 || u.photos[0] || null, i2 || u.photos.find(x => x !== (i1 || u.photos[0])) || null];
+    }
+  }
+  renderAll();
+}
+function unitState(u) {
+  const { t, isDefault, missing } = templateFor(u.project);
+  const need = t && t.info ? t.info.frames.length : 2;
+  const have = u.img.slice(0, Math.max(need, 0)).filter(Boolean).length;
+  const issues = [];
+  if (!t) issues.push('no template');
+  if (!u.photos.length) issues.push('no photos');
+  else if (have < need) issues.push(`${need - have} photo slot empty`);
+  const ready = !!t && u.photos.length > 0 && have >= Math.min(need, 1);
+  const complete = ready && have >= need;
+  return { t, isDefault, missing, need, have, issues, ready, complete };
+}
+function included(u) {
+  if (u.key in state.incl) return state.incl[u.key];
+  if (u.export !== null && u.export !== undefined) return u.export && u.photos.length > 0;
+  return u.photos.length > 0;
+}
+
+/* -------------------------------------------------------------- render */
+function renderAll() { renderProjects(); renderFolders(); renderUnits(); updateGenerate(); }
+
+function renderProjects() {
+  const used = new Map();
+  for (const u of state.units.values()) {
+    const e = used.get(u.project) || { p: u.project, units: 0, photos: 0, excel: new Set() };
+    e.units++; if (u.photos.length) e.photos++; e.excel.add(u.srcProject); used.set(u.project, e);
+  }
+  const tplOpts = ['', ...[...state.templates.keys()].sort(natCmp)];
+  const rows = [...used.values()].sort((a, b) => (b.photos - a.photos) || natCmp(a.p.name, b.p.name)).map(e => {
+    const { t, isDefault, missing } = templateFor(e.p);
+    const info = projectInfo(e.p);
+    const checks = [];
+    if (missing) checks.push(`<span class="bad">template "${esc(missing)}" not found</span>`);
+    if (isDefault) checks.push(`<span class="warn">uses default template</span>`);
+    if (e.p._temp) checks.push(`<span class="warn">not in config</span>`);
+    if (t && t.info) {
+      const unknown = t.info.placeholders.filter(ph => !KNOWN_KEYS.has(norm(ph)) && !headerKeys().has(norm(ph)));
+      if (unknown.length) checks.push(`<span class="warn">unknown field(s): ${unknown.map(x => '{{' + esc(x) + '}}').join(', ')}</span>`);
+      if (t.info.frames.length < 2) checks.push(`<span class="warn">${t.info.frames.length} photo frame(s) named "Image N"</span>`);
+      if (t.info.placeholders.some(x => norm(x) === 'projectprogress') && !info) checks.push(`<span class="warn">no row in Per Project sheet</span>`);
+    }
+    const excelNames = [...e.excel].filter(Boolean);
+    return `<tr>
+      <td><b>${esc(e.p.name)}</b></td>
+      <td class="small muted">${esc(excelNames.join(', '))}</td>
+      <td class="num">${e.units}</td><td class="num">${e.photos}</td>
+      <td><select data-proj="${esc(e.p.name)}">${tplOpts.map(o => `<option value="${esc(o)}" ${o === (e.p.template || '') ? 'selected' : ''}>${o ? esc(o) : '— default template —'}</option>`).join('')}</select></td>
+      <td class="num">${info ? esc(fmtPct(info.poc)) : '<span class="muted">—</span>'}</td>
+      <td class="small">${info ? esc(info.header) : ''}</td>
+      <td class="small">${checks.join('<br>') || '<span class="ok">OK</span>'}</td></tr>`;
+  });
+  $('tbProjects').innerHTML = rows.join('');
+  $('projCount').textContent = used.size ? `${used.size} projects` : '';
+  for (const s of $('tbProjects').querySelectorAll('select[data-proj]')) s.onchange = () => {
+    const p = state.config.projects.find(x => x.name === s.dataset.proj); if (p) { p.template = s.value; renderAll(); }
+  };
+}
+function headerKeys() {
+  const s = new Set(); if (!state.workbook) return s;
+  for (const sh of state.workbook.unitSheets) for (const u of sh.units.slice(0, 1)) for (const h of Object.keys(u.raw)) s.add(norm(h));
+  return s;
+}
+
+function renderFolders() {
+  const groups = [...state.groups.values()].sort((a, b) => natCmp(a.dir, b.dir));
+  const unmatched = groups.filter(g => !g.unitKey && g.fileMatches < g.photos.length);
+  const counts = { unmatched: unmatched.length, matched: groups.length - unmatched.length, all: groups.length };
+  $('folderChips').innerHTML = ['unmatched', 'matched', 'all'].map(k => `<span class="chip ${state.folderFilter === k ? 'on' : ''}" data-ff="${k}">${k} (${counts[k]})</span>`).join('');
+  $('folderCount').textContent = groups.length ? `${state.photos.length} photos in ${groups.length} folders` : '';
+  if (unmatched.length && state.units.size) $('pnlFolders').classList.remove('collapsed');
+  const shown = state.folderFilter === 'unmatched' ? unmatched : state.folderFilter === 'matched' ? groups.filter(g => !unmatched.includes(g)) : groups;
+  const unitKeys = [...state.units.values()];
+  $('tbFolders').innerHTML = shown.map(g => {
+    let sugg = '';
+    if (!g.unitKey && unitKeys.length) {
+      const last = ukeyLoose(g.dir.split('/').filter(Boolean).pop() || '');
+      let best = null, bd = 1e9;
+      for (const u of unitKeys) { const d = levenshtein(last, u.loose); if (d < bd) { bd = d; best = u; } }
+      if (best && bd <= Math.max(2, Math.round(last.length * 0.34))) sugg = `<button class="small" data-assign="${esc(g.dir)}" data-unit="${esc(best.key)}">Use ${esc(best.code)}?</button>`;
+    }
+    const st = g.unitKey ? `<span class="badge b-ok">${esc(state.units.get(g.unitKey).code)}</span>${g.auto ? '' : ' <span class="small muted">(manual)</span>'}`
+      : g.fileMatches ? `<span class="badge b-warn">${g.fileMatches} of ${g.photos.length} by file name</span>` : '<span class="badge b-bad">not matched</span>';
+    return `<tr><td><img class="thumb" data-path="${esc(g.photos[0].path)}"></td>
+      <td>${esc(g.dir || '(top folder)')}</td><td class="num">${g.photos.length}</td><td>${st}</td>
+      <td class="row"><input type="text" list="dlUnits" placeholder="unit code" style="width:150px" data-assign-in="${esc(g.dir)}" value="${esc(state.assign[g.dir] ? (state.units.get(state.assign[g.dir]) || {}).code || '' : '')}">${sugg}
+      ${state.assign[g.dir] ? `<button class="small" data-unassign="${esc(g.dir)}">Undo</button>` : ''}</td></tr>`;
+  }).join('') || `<tr><td colspan="5" class="muted" style="padding:14px">${groups.length ? 'Nothing here.' : 'Choose the photos folder.'}</td></tr>`;
+  $('dlUnits').innerHTML = unitKeys.map(u => `<option value="${esc(u.code)}">${esc(u.project.name)}</option>`).join('');
+  fillThumbs($('tbFolders'));
+}
+function assignGroup(dir, code) {
+  const k = code ? (state.units.has(ukey(code)) ? ukey(code) : null) : null;
+  if (code && !k) { alert(`Unit "${code}" is not in the Excel sheet.`); return; }
+  if (k) state.assign[dir] = k; else delete state.assign[dir];
+  saveSelections(); rebuild();
+}
+
+const FILTERS = {
+  photos: ['With photos', u => u.photos.length > 0],
+  selected: ['Selected', u => included(u)],
+  problems: ['Needs attention', u => u.photos.length > 0 && !unitState(u).complete],
+  nophotos: ['No photos', u => !u.photos.length],
+  all: ['All', () => true],
+};
+function shownUnits() {
+  const f = FILTERS[state.unitFilter][1]; const q = state.search.toLowerCase();
+  return state.unitOrder.map(k => state.units.get(k)).filter(u => f(u) && (!q || u.code.toLowerCase().includes(q) || u.project.name.toLowerCase().includes(q) || (u.srcProject || '').toLowerCase().includes(q)));
+}
+function renderUnits() {
+  const units = [...state.units.values()];
+  $('unitChips').innerHTML = Object.entries(FILTERS).map(([k, [label, f]]) => `<span class="chip ${state.unitFilter === k ? 'on' : ''}" data-uf="${k}">${label} (${units.filter(f).length})</span>`).join('');
+  $('unitCount').textContent = units.length ? `${units.length} units in Excel` : '';
+  $('unitsEmpty').classList.toggle('hidden', units.length > 0);
+  const list = shownUnits();
+  $('tbUnits').innerHTML = list.slice(0, 600).map(u => {
+    const s = unitState(u);
+    const badge = !u.photos.length ? '<span class="badge b-mute">no photos</span>'
+      : !s.t ? '<span class="badge b-bad">no template</span>'
+      : s.complete ? '<span class="badge b-ok">ready</span>' : `<span class="badge b-warn">${esc(s.issues.join(', '))}</span>`;
+    const th = p => p ? `<img class="thumb" data-path="${esc(p.path)}" title="${esc(p.name)}">` : '<div class="thumb empty"></div>';
+    return `<tr class="unit" data-unit="${esc(u.key)}">
+      <td onclick="event.stopPropagation()"><input type="checkbox" data-incl="${esc(u.key)}" ${included(u) ? 'checked' : ''}></td>
+      <td>${esc(u.project.name)}${norm(u.srcProject) !== norm(u.project.name) ? `<div class="small muted">${esc(u.srcProject)}</div>` : ''}</td>
+      <td><b>${esc(u.code)}</b></td><td class="small">${esc(u.status)}</td><td class="num">${esc(fmtPct(u.poc))}</td>
+      <td class="num">${u.photos.length || ''}</td><td>${u.photos.length ? th(u.img[0]) : ''}</td><td>${u.photos.length ? th(u.img[1]) : ''}</td>
+      <td class="small">${s.t ? esc(s.t.name.replace(/ template\.pptx$/i, '').replace(/\.pptx$/i, '')) + (s.isDefault ? ' <span class="muted">(default)</span>' : '') : ''}</td>
+      <td>${badge}</td></tr>`;
+  }).join('') + (list.length > 600 ? `<tr><td colspan="10" class="muted">…${list.length - 600} more – use search</td></tr>` : '');
+  fillThumbs($('tbUnits'));
+}
+function updateGenerate() {
+  const list = [...state.units.values()].filter(u => included(u) && unitState(u).ready);
+  const incomplete = list.filter(u => !unitState(u).complete).length;
+  $('genCount').textContent = list.length ? `${list.length} newsletter(s) selected` + (incomplete ? ` · ${incomplete} with an empty photo slot` : '') : '';
+  $('btnGenerate').disabled = !list.length || state.running || !state.toolDir;
+}
+function saveSelections() {
+  const root = state.photosDir ? state.photosDir.name : '_';
+  store.set('sel.' + root, state.sel); store.set('assign.' + root, state.assign); store.set('incl.' + root, state.incl);
+}
+
+/* --------------------------------------------------------------- picker */
+let modalUnit = null, activeSlot = 0;
+function openPicker(key) {
+  modalUnit = state.units.get(key); if (!modalUnit) return;
+  const u = modalUnit; activeSlot = u.img[0] ? (u.img[1] ? 0 : 1) : 0;
+  $('modal').classList.add('open'); drawPicker();
+}
+function drawPicker() {
+  const u = modalUnit; const s = unitState(u); const labels = frameLabels(s.t);
+  $('mTitle').textContent = u.code;
+  $('mSub').textContent = `${u.project.name} · ${s.t ? s.t.name : 'no template'} · ${u.photos.length} photos`;
+  $('mInclude').checked = included(u);
+  const slots = Math.max(2, s.need);
+  $('mSlots').innerHTML = Array.from({ length: slots }, (_, i) => {
+    const p = u.img[i];
+    return `<div class="slot ${activeSlot === i ? 'active' : ''}" data-slot="${i}">
+      ${p ? `<img data-path="${esc(p.path)}">` : '<div class="ph">empty – click a photo below</div>'}
+      <div class="cap"><b>Image ${i + 1}${labels[i + 1] ? ' · ' + labels[i + 1] : ''}</b><span class="muted">${p ? esc(p.name) : ''}</span></div></div>`;
+  }).join('');
+  $('mGrid').innerHTML = u.photos.map(p => {
+    const k = u.img.indexOf(p);
+    return `<div class="ph-card ${k >= 0 ? 'sel' + (k + 1) : ''}" data-photo="${esc(p.path)}"><img data-path="${esc(p.path)}" loading="lazy">
+      <div class="cap"><span>${esc(p.name)}</span>${k >= 0 ? `<span class="tag">${k + 1}</span>` : ''}</div>
+      <div class="cap"><span>${esc(p.dir.split('/').slice(-1)[0] || '')}</span><span>${(p.size / 1048576).toFixed(1)} MB</span></div></div>`;
+  }).join('') || '<div class="muted">No photos are linked to this unit. Assign a folder under "Photo folders".</div>';
+  fillThumbs($('modal'));
+}
+function setSlot(path) {
+  const u = modalUnit; const p = u.photos.find(x => x.path === path); if (!p) return;
+  const other = u.img.indexOf(p); if (other >= 0 && other !== activeSlot) u.img[other] = u.img[activeSlot];
+  u.img[activeSlot] = p;
+  state.sel[u.key] = u.img.map(x => x ? x.path : null);
+  if (activeSlot === 0) activeSlot = 1;
+  saveSelections(); drawPicker(); renderUnits(); updateGenerate();
+}
+function stepPicker(d) {
+  const list = shownUnits().filter(u => u.photos.length); if (!list.length) return;
+  let i = list.indexOf(modalUnit); i = (i + d + list.length) % list.length; openPicker(list[i].key);
+}
+
+/* ------------------------------------------------------------- scanning */
+async function scanPhotos(dir) {
+  state.photosDir = dir; state.photos = []; state.photoByPath.clear(); state.groups.clear();
+  const root = dir.name;
+  state.sel = store.get('sel.' + root, {}); state.assign = store.get('assign.' + root, {}); state.incl = store.get('incl.' + root, {});
+  $('photosInfo').innerHTML = `<b>${esc(root)}</b><br>scanning…`;
+  let skipped = 0, n = 0;
+  async function walk(h, path) {
+    for await (const [name, child] of h.entries()) {
+      if (child.kind === 'directory') { if (!name.startsWith('.')) await walk(child, path ? path + '/' + name : name); }
+      else if (IMG_EXT.test(name)) {
+        const f = await child.getFile();
+        const ph = { name, dir: path, path: (path ? path + '/' : '') + name, handle: child, size: f.size, mtime: f.lastModified };
+        state.photos.push(ph); state.photoByPath.set(ph.path, ph);
+        let g = state.groups.get(path); if (!g) state.groups.set(path, g = { dir: path, photos: [] }); g.photos.push(ph);
+        if (++n % 50 === 0) $('photosInfo').innerHTML = `<b>${esc(root)}</b><br>scanning… ${n} photos`;
+      } else if (SKIP_EXT.test(name)) skipped++;
+    }
+  }
+  await walk(dir, '');
+  for (const g of state.groups.values()) g.photos.sort((a, b) => natCmp(a.name, b.name));
+  $('photosInfo').innerHTML = `<b>${esc(root)}</b><br>${state.photos.length} photos in ${state.groups.size} folders` + (skipped ? `<br><span class="warn">${skipped} RAW/HEIC files skipped (export them as JPG)</span>` : '');
+  $('st-photos').classList.add('done'); $('btnRescan').classList.remove('hidden');
+  log(`Scanned "${root}": ${state.photos.length} photos, ${state.groups.size} folders.`);
+  rebuild();
+}
+
+/* ------------------------------------------------------------ generation */
+const KNOWN = ['Date', 'Newsletter Period', 'Period', 'Newsletter Date', 'Unit Name', 'Unit', 'Project', 'Photo date', 'Progress %', 'Unit Progress',
+  'Project Progress', 'Top Description', 'Status', 'Bottom Description', 'Description', 'Delivery Date', 'Project Header', 'Project Description'];
+const KNOWN_KEYS = new Set(KNOWN.map(norm));
+
+async function photoDateFor(u) {
+  const override = $('inPhotoDate').value.trim(); if (override) return override;
+  const p = u.img[0] || u.img[1]; if (!p) return '';
+  const f = await p.handle.getFile();
+  const d = await exifDate(f);
+  return fmtDate(d || new Date(f.lastModified));
+}
+async function valuesFor(u) {
+  const v = {}; const set = (k, val) => { const n = norm(k); if (!(n in v) && val !== undefined && val !== null) v[n] = String(val); };
+  const period = $('inPeriod').value.trim();
+  set('Date', period); set('Newsletter Period', period); set('Period', period);
+  const pd = $('inPhotoDate').value.trim(); if (pd) set('Photo date', pd);
+  for (const [h, val] of Object.entries(u.raw)) set(h, fmtValue(val, h));
+  const info = projectInfo(u.project) || {};
+  set('Newsletter Date', new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }));
+  set('Unit Name', u.code); set('Unit', u.code); set('Project', u.project.name);
+  set('Photo date', await photoDateFor(u));
+  set('Progress %', fmtPct(u.poc)); set('Unit Progress', fmtPct(u.poc));
+  set('Project Progress', fmtPct(info.poc));
+  set('Top Description', u.status); set('Status', u.status);
+  set('Bottom Description', u.desc); set('Description', u.desc);
+  set('Delivery Date', u.delivery instanceof Date ? fmtDate(u.delivery) : u.delivery);
+  set('Project Header', info.header); set('Project Description', info.desc);
+  return v;
+}
+
+/** Replace {{placeholders}} in one <a:p>, even when PowerPoint split them across several runs. */
+function replaceInParagraph(p, resolve) {
+  const ts = byTag(p, NS.a, 't'); if (!ts.length) return;
+  const texts = ts.map(t => t.textContent); const full = texts.join('');
+  if (!full.includes('{{')) return;
+  const starts = []; let acc = 0; for (const t of texts) { starts.push(acc); acc += t.length; }
+  const lens = texts.map(t => t.length);
+  const matches = [...full.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)].reverse();
+  for (const m of matches) {
+    const s = m.index, e = s + m[0].length, val = resolve(m[1]);
+    for (let r = ts.length - 1; r >= 0; r--) {
+      const rs = starts[r], re = rs + lens[r]; if (re <= s || rs >= e) continue;
+      const a = Math.max(s, rs) - rs, b = Math.min(e, re) - rs;
+      texts[r] = texts[r].slice(0, a) + (rs <= s ? val : '') + texts[r].slice(b);
+    }
+  }
+  ts.forEach((t, i) => { if (t.textContent !== texts[i]) t.textContent = texts[i]; });
+}
+
+async function buildPptx(u, dpi) {
+  const { t } = templateFor(u.project);
+  if (!t) throw new Error('no template');
+  const zip = await templateZip(t);
+  const out = new Map(); for (const [n, e] of zip) out.set(n, e);
+  const values = await valuesFor(u); const unknown = new Set();
+  const resolve = k => { const n = norm(k); if (n in values) return values[n]; unknown.add(k); return ''; };
+  let mediaN = 0;
+  for (const sn of slideNames(zip)) {
+    const doc = parseXml(await entryText(zip.get(sn)), sn);
+    for (const p of byTag(doc, NS.a, 'p')) replaceInParagraph(p, resolve);
+    const relsName = sn.replace(/slides\/(slide\d+\.xml)$/, 'slides/_rels/$1.rels');
+    let relsDoc = null;
+    for (const pic of byTag(doc, NS.p, 'pic')) {
+      const f = picFrame(pic); if (!f) continue;
+      const photo = u.img[f.n - 1]; if (!photo) continue;
+      const widthPx = f.cx / 914400 * dpi;
+      const bytes = await renderPhoto(await photo.handle.getFile(), f.aspect, Math.min(widthPx, 3000));
+      if (!relsDoc) relsDoc = parseXml(await entryText(zip.get(relsName)), relsName);
+      mediaN++;
+      const media = `nl_${sn.match(/slide(\d+)/)[1]}_${mediaN}.jpeg`, rid = `rIdNL${mediaN}`;
+      const rel = relsDoc.createElementNS(NS.rel, 'Relationship');
+      rel.setAttribute('Id', rid); rel.setAttribute('Type', REL_IMAGE); rel.setAttribute('Target', '../media/' + media);
+      relsDoc.documentElement.appendChild(rel);
+      out.set('ppt/media/' + media, { data: bytes, compress: false });
+      const blip = byTag(pic, NS.a, 'blip')[0];
+      blip.setAttributeNS(NS.r, 'r:embed', rid);
+      const bf = blip.parentNode;
+      for (const ch of Array.from(bf.childNodes)) if (ch !== blip) bf.removeChild(ch);
+      bf.appendChild(doc.createElementNS(NS.a, 'a:srcRect'));
+      const st = doc.createElementNS(NS.a, 'a:stretch'); st.appendChild(doc.createElementNS(NS.a, 'a:fillRect')); bf.appendChild(st);
+    }
+    out.set(sn, { data: enc.encode(serializeXml(doc)), compress: true });
+    if (relsDoc) {
+      // drop relationships nobody references any more (the grey placeholder images)
+      const xml = out.get(sn).data && dec.decode(out.get(sn).data);
+      for (const r of Array.from(relsDoc.getElementsByTagName('Relationship'))) {
+        if (r.getAttribute('Type') === REL_IMAGE && !xml.includes(`"${r.getAttribute('Id')}"`)) r.parentNode.removeChild(r);
+      }
+      out.set(relsName, { data: enc.encode(serializeXml(relsDoc)), compress: true });
+    }
+  }
+  if (mediaN) {
+    const ctDoc = parseXml(await entryText(zip.get('[Content_Types].xml')), 'content types');
+    const has = Array.from(ctDoc.getElementsByTagName('Default')).some(d => (d.getAttribute('Extension') || '').toLowerCase() === 'jpeg');
+    if (!has) { const d = ctDoc.createElementNS(NS.ct, 'Default'); d.setAttribute('Extension', 'jpeg'); d.setAttribute('ContentType', 'image/jpeg'); ctDoc.documentElement.insertBefore(d, ctDoc.documentElement.firstChild); }
+    out.set('[Content_Types].xml', { data: enc.encode(serializeXml(ctDoc)), compress: true });
+    await dropUnusedMedia(out);
+  }
+  return { blob: await zipBuild([...out].map(([name, e]) => ({ name, ...e }))), unknown: [...unknown] };
+}
+async function dropUnusedMedia(out) {
+  const used = new Set();
+  for (const [name, e] of out) {
+    if (!name.endsWith('.rels')) continue;
+    const src = name.replace(/_rels\/[^/]+\.rels$/, '');
+    const doc = parseXml(await entryText(e), name);
+    for (const r of doc.getElementsByTagName('Relationship')) {
+      if (r.getAttribute('TargetMode') === 'External') continue;
+      let tg = r.getAttribute('Target'); if (!tg) continue;
+      const parts = tg.startsWith('/') ? tg.slice(1).split('/') : (src + tg).split('/');
+      const resolved = []; for (const p of parts) { if (p === '..') resolved.pop(); else if (p && p !== '.') resolved.push(p); }
+      used.add(resolved.join('/'));
+    }
+  }
+  for (const name of [...out.keys()]) if (name.startsWith('ppt/media/') && !used.has(name)) out.delete(name);
+}
+
+async function writeFile(dir, name, data) {
+  const fh = await dir.getFileHandle(name, { create: true });
+  const w = await fh.createWritable(); await w.write(data); await w.close();
+}
+async function getOutDir() {
+  if (state.outDir) return state.outDir;
+  return state.toolDir.getDirectoryHandle('Output', { create: true });
+}
+function stamp() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}`; }
+const csvCell = v => /[",\n]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? '');
+
+async function generate() {
+  const list = state.unitOrder.map(k => state.units.get(k)).filter(u => included(u) && unitState(u).ready);
+  if (!list.length) return;
+  if (!$('inPeriod').value.trim() && !confirm('The Period field is empty, so {{Date}} will be blank. Continue?')) return;
+  const outRoot = await getOutDir();
+  if (!(await ensurePermission(outRoot, 'readwrite', true))) { alert('Permission to write to the output folder was not given.'); return; }
+  state.running = true; state.stop = false; updateGenerate();
+  $('btnStop').classList.remove('hidden'); $('afterGen').innerHTML = '';
+  const runName = safeName(`Newsletters ${$('inPeriod').value.trim()} ${stamp()}`.replace(/\s+/g, ' '));
+  const run = await outRoot.getDirectoryHandle(runName, { create: true });
+  const dpi = +$('selQuality').value, copyMode = $('selPhotoCopy').value;
+  const report = [['Project', 'Unit', 'Template', 'Image 1', 'Image 2', 'Result', 'Notes']];
+  log(`▶ Generating ${list.length} newsletter(s) into ${outRoot.name}\\${runName}`);
+  let ok = 0, fail = 0; const t0 = performance.now();
+  for (let i = 0; i < list.length; i++) {
+    if (state.stop) { log('■ Stopped by user.', 'w'); break; }
+    const u = list[i]; const s = unitState(u);
+    $('prog').style.width = (i / list.length * 100) + '%';
+    $('progText').textContent = `${i + 1} / ${list.length} · ${u.code}`;
+    try {
+      const pdir = await run.getDirectoryHandle(safeName(u.project.name), { create: true });
+      const { blob, unknown } = await buildPptx(u, dpi);
+      await writeFile(pdir, safeName(`${u.code} Newsletter`) + '.pptx', blob);
+      const notes = [];
+      if (s.isDefault) notes.push('default template');
+      if (!s.complete) notes.push(s.issues.join('; '));
+      if (unknown.length) notes.push('unknown fields: ' + unknown.join(', '));
+      if (copyMode !== 'none') {
+        const phdir = await pdir.getDirectoryHandle('Photos', { create: true });
+        const src = copyMode === 'all' ? [...u.img.filter(Boolean), ...u.photos.filter(p => !u.img.includes(p))] : u.img.filter(Boolean);
+        for (let k = 0; k < src.length; k++) {
+          const f = await src[k].handle.getFile(); const ext = (src[k].name.match(/\.[^.]+$/) || ['.jpg'])[0].toLowerCase();
+          await writeFile(phdir, safeName(`${u.code}_${k + 1}`) + ext, f);
+        }
+      }
+      report.push([u.project.name, u.code, s.t.name, u.img[0] ? u.img[0].path : '', u.img[1] ? u.img[1].path : '', 'OK', notes.join(' | ')]);
+      log(`✔ ${u.code}` + (notes.length ? '  — ' + notes.join(' | ') : ''), notes.length ? 'w' : 'o');
+      ok++;
+    } catch (e) {
+      console.error(e); fail++;
+      report.push([u.project.name, u.code, s.t ? s.t.name : '', '', '', 'FAILED', e.message]);
+      log(`✘ ${u.code}: ${e.message}`, 'e');
+    }
+  }
+  await writeFile(run, 'Report.csv', '﻿' + report.map(r => r.map(csvCell).join(',')).join('\r\n'));
+  $('prog').style.width = '100%';
+  const secs = Math.round((performance.now() - t0) / 1000);
+  $('progText').textContent = `Done in ${secs}s · ${ok} created${fail ? ` · ${fail} failed` : ''}`;
+  log(`■ Done: ${ok} created, ${fail} failed (${secs}s). Report.csv saved.`, fail ? 'e' : 'o');
+  $('afterGen').innerHTML = `Saved to <b>${esc(outRoot.name)}\\${esc(runName)}</b>.<br>For PDF + JPEG: double-click <b>Convert to PDF and JPEG.bat</b> in the tool folder and choose that folder.`;
+  state.running = false; $('btnStop').classList.add('hidden'); updateGenerate();
+}
+
+/* ------------------------------------------------------------------ ui */
+async function pickDir(id, mode) {
+  try { return await window.showDirectoryPicker({ id, mode }); }
+  catch (e) { if (e.name !== 'AbortError') alert('Could not open that folder: ' + e.message); return null; }
+}
+async function onExcel(file) {
+  try {
+    const sheets = await readXlsx(await file.arrayBuffer());
+    const wb = analyseWorkbook(sheets);
+    if (!wb.unitSheets.length) { $('excelInfo').innerHTML = `<span class="bad">No sheet with a "Unit" column found in ${esc(file.name)}.</span>`; return; }
+    for (const sh of wb.unitSheets) for (const u of sh.units) u.srcProject = u.project;
+    state.workbook = wb; state.projectRows = wb.projectRows; state.excelName = file.name;
+    const sel = $('selSheet');
+    sel.innerHTML = `<option value="__all__">All unit sheets</option>` + wb.unitSheets.map(s => `<option value="${esc(s.name)}">${esc(s.name)} (${s.units.length})</option>`).join('');
+    sel.value = '__all__'; state.sheetChoice = '__all__'; sel.classList.remove('hidden');
+    $('excelInfo').innerHTML = `<b>${esc(file.name)}</b><br>${wb.unitSheets.map(s => `${esc(s.name)}: ${s.units.length}`).join(' · ')}` +
+      (wb.projectRows.length ? `<br>Per-project rows: ${wb.projectRows.length}` : '<br><span class="warn">no Per Project sheet (project progress will be blank)</span>');
+    const m = /Q\s*([1-4])[\s_-]*(20\d\d)/i.exec(file.name);
+    if (!$('inPeriod').value && m) $('inPeriod').value = `Q${m[1]}-${m[2]}`;
+    $('st-excel').classList.add('done');
+    log(`Loaded "${file.name}": ${wb.unitSheets.map(s => s.name + ' ' + s.units.length).join(', ')}; ${wb.projectRows.length} project rows.`);
+    $('pnlProjects').classList.remove('collapsed');
+    rebuild();
+  } catch (e) { console.error(e); $('excelInfo').innerHTML = `<span class="bad">Could not read ${esc(file.name)}: ${esc(e.message)}</span>`; }
+}
+async function saveConfig() {
+  if (!state.toolDir) return;
+  if (!(await ensurePermission(state.toolDir, 'readwrite', true))) return;
+  const cfg = { ...state.config, projects: state.config.projects.map(({ _temp, ...p }) => p) };
+  const cdir = await state.toolDir.getDirectoryHandle('config', { create: true });
+  await writeFile(cdir, 'projects.json', JSON.stringify(cfg, null, 2));
+  state.config.projects.forEach(p => delete p._temp);
+  log('Saved project → template settings to config/projects.json', 'o'); renderProjects();
+}
+
+function wire() {
+  $('btnTool').onclick = async () => { const d = await pickDir('nls-tool', 'readwrite'); if (d && await loadTool(d)) { await idb.set('toolDir', d); $('btnToolReconnect').classList.add('hidden'); rebuild(); } };
+  $('btnPhotos').onclick = async () => { const d = await pickDir('nls-photos', 'read'); if (d) { await idb.set('photosDir', d); $('btnPhotosReconnect').classList.add('hidden'); await scanPhotos(d); } };
+  $('btnRescan').onclick = () => state.photosDir && scanPhotos(state.photosDir);
+  $('btnOut').onclick = async () => { const d = await pickDir('nls-out', 'readwrite'); if (d) { state.outDir = d; await idb.set('outDir', d); $('outInfo').textContent = d.name; } };
+  $('btnExcel').onclick = () => $('fileExcel').click();
+  $('fileExcel').onchange = e => { const f = e.target.files[0]; if (f) onExcel(f); e.target.value = ''; };
+  $('selSheet').onchange = e => { state.sheetChoice = e.target.value; rebuild(); };
+  $('btnSaveCfg').onclick = saveConfig;
+  $('inSearch').oninput = e => { state.search = e.target.value; renderUnits(); };
+  $('btnGenerate').onclick = () => generate().catch(e => { console.error(e); log('✘ ' + e.message, 'e'); state.running = false; updateGenerate(); });
+  $('btnStop').onclick = () => { state.stop = true; };
+  $('btnSelAll').onclick = () => { for (const u of shownUnits()) if (u.photos.length) state.incl[u.key] = true; saveSelections(); renderUnits(); updateGenerate(); };
+  $('btnSelNone').onclick = () => { for (const u of shownUnits()) state.incl[u.key] = false; saveSelections(); renderUnits(); updateGenerate(); };
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if (t.dataset.toggle) $(t.dataset.toggle).classList.toggle('collapsed');
+    if (t.dataset.uf) { state.unitFilter = t.dataset.uf; renderUnits(); }
+    if (t.dataset.ff) { state.folderFilter = t.dataset.ff; renderFolders(); }
+    if (t.dataset.assign !== undefined && t.dataset.unit) assignGroup(t.dataset.assign, state.units.get(t.dataset.unit).code);
+    if (t.dataset.unassign !== undefined) assignGroup(t.dataset.unassign, '');
+    const slot = t.closest('[data-slot]'); if (slot) { activeSlot = +slot.dataset.slot; drawPicker(); return; }
+    const card = t.closest('[data-photo]'); if (card) { setSlot(card.dataset.photo); return; }
+    const row = t.closest('tr.unit'); if (row && !t.matches('input')) openPicker(row.dataset.unit);
+  });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.incl) { state.incl[t.dataset.incl] = t.checked; saveSelections(); updateGenerate(); renderUnits(); }
+    if (t.dataset.assignIn !== undefined) assignGroup(t.dataset.assignIn, t.value.trim());
+  });
+  $('mClose').onclick = () => { $('modal').classList.remove('open'); };
+  $('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.remove('open'); };
+  $('mPrev').onclick = () => stepPicker(-1); $('mNext').onclick = () => stepPicker(1);
+  $('mSwap').onclick = () => { const u = modalUnit; u.img = [u.img[1], u.img[0], ...u.img.slice(2)]; state.sel[u.key] = u.img.map(x => x ? x.path : null); saveSelections(); drawPicker(); renderUnits(); };
+  $('mInclude').onchange = e => { state.incl[modalUnit.key] = e.target.checked; saveSelections(); renderUnits(); updateGenerate(); };
+  document.addEventListener('keydown', e => {
+    if (!$('modal').classList.contains('open')) return;
+    if (e.key === 'Escape') $('modal').classList.remove('open');
+    if (e.key === 'ArrowRight') stepPicker(1);
+    if (e.key === 'ArrowLeft') stepPicker(-1);
+  });
+}
+
+async function restore() {
+  const tool = await idb.get('toolDir'), photos = await idb.get('photosDir'), out = await idb.get('outDir');
+  if (out && await ensurePermission(out, 'readwrite', false)) { state.outDir = out; $('outInfo').textContent = out.name; }
+  if (tool) {
+    if (await ensurePermission(tool, 'readwrite', false)) await loadTool(tool);
+    else {
+      $('toolInfo').innerHTML = `Last used: <b>${esc(tool.name)}</b>. Click Reconnect to allow access again.`;
+      const b = $('btnToolReconnect'); b.classList.remove('hidden');
+      b.onclick = async () => { if (await ensurePermission(tool, 'readwrite', true)) { await loadTool(tool); b.classList.add('hidden'); rebuild(); } };
+    }
+  }
+  if (photos) {
+    if (await ensurePermission(photos, 'read', false)) await scanPhotos(photos);
+    else {
+      $('photosInfo').innerHTML = `Last used: <b>${esc(photos.name)}</b>. Click Reconnect, or choose another folder.`;
+      const b = $('btnPhotosReconnect'); b.classList.remove('hidden');
+      b.onclick = async () => { if (await ensurePermission(photos, 'read', true)) { b.classList.add('hidden'); await scanPhotos(photos); } };
+    }
+  }
+}
+
+(function init() {
+  if (!window.showDirectoryPicker || !window.CompressionStream || !window.OffscreenCanvas) {
+    banner('This page needs <b>Microsoft Edge</b> or <b>Google Chrome</b>. Right-click the file → Open with → Microsoft Edge.');
+    for (const b of document.querySelectorAll('button')) b.disabled = true;
+    return;
+  }
+  wire(); renderAll();
+  restore().catch(e => console.warn('restore failed', e));
+})();
+
+// Hooks for automated testing / power users (no effect on normal use).
+window.NewsletterStudio = { state, wire, renderAll, loadTool, scanPhotos, onExcel, generate, buildPptx, readXlsx, analyseWorkbook, unzip, replaceInParagraph, rebuild, VERSION };
+</script>
+</body>
+</html>
