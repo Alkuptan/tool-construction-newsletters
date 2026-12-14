@@ -1,5 +1,6 @@
 /**
- * Seed known-password dev users (admin@dev.local / member@dev.local,
+ * Seed known-password dev users, one per role (admin@dev.local,
+ * designer@dev.local, relations@dev.local, member@dev.local [Viewer];
  * password devpassword123) for LOCAL development and e2e tests.
  *   pnpm seed-dev
  *
@@ -34,9 +35,11 @@ const admin = createClient(url, secret, {
 });
 
 const DEV_USERS = [
-  { email: "admin@dev.local", full_name: "Dev Admin", role: "admin" as const },
-  { email: "member@dev.local", full_name: "Dev Member", role: "member" as const },
-];
+  { email: "admin@dev.local", full_name: "Dev Admin", role: "admin" },
+  { email: "designer@dev.local", full_name: "Dev Designer", role: "designer" },
+  { email: "relations@dev.local", full_name: "Dev Relations", role: "client_relations" },
+  { email: "member@dev.local", full_name: "Dev Viewer", role: "member" },
+] as const;
 
 // Wrapped in an async function (not top-level await): tsx/esbuild transforms
 // this script to CommonJS on some Node versions, where top-level await is a
@@ -53,11 +56,11 @@ async function main() {
       console.error(`Failed to create ${u.email}:`, error.message);
       process.exit(1);
     }
-    // The trigger creates every profile as 'member'; promote admins explicitly.
-    if (u.role === "admin") {
+    // The trigger creates every profile as 'member'; set other roles explicitly.
+    if (u.role !== "member") {
       const { error: roleErr } = await admin
         .from("profiles")
-        .update({ role: "admin" })
+        .update({ role: u.role })
         .eq("email", u.email);
       if (roleErr) {
         console.error(`Failed to set role for ${u.email}:`, roleErr.message);

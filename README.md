@@ -1,151 +1,105 @@
-# Build your own internal tool — no coding needed
+# Construction Newsletters
 
-This is Orascom's starter kit for building **real internal web apps by
-talking to Claude**. If your team runs on a spreadsheet, a WhatsApp group,
-or a stack of paper forms, you can replace it with a proper app — with
-logins, roles, and its own web address — usually within a day or two.
+El Gouna Real Estate's quarterly **construction-update newsletters**, in one
+signed-in web tool: one page per unit with two site photos, the unit's and
+the project's progress, a status line and a description of the current stage.
 
-You describe what you need in plain language. Claude asks questions, writes
-down the plan, and builds it. You never write code, and you never touch a
-server. And because every tool built from this kit is built the same way,
-the IT development team can take yours over later and grow it — without
-starting from scratch.
+- **Planning (admin)** uploads the quarter's units Excel and sees where every unit stands.
+- **Designers** upload their own PowerPoint templates. There is no design
+  editor: the tool only fills in `{{Field Name}}` text and pictures named
+  `Image 1`, `Image 2`, … and never changes the design.
+- **Client relations** upload photos, generate, convert (real PowerPoint on a
+  laptop), approve and make Outlook drafts.
+- **Viewers** read everything and change nothing.
 
-**Real example:** the TC&C work-request tracker was built from this kit —
-requests with reference numbers, deadlines, photo attachments, an audit
-trail, and a full English/Arabic interface — live on the internet, built by
-conversation.
+The contract is [`docs/SPEC.md`](docs/SPEC.md); choices are in
+[`docs/DECISIONS.md`](docs/DECISIONS.md); the session log is
+[`docs/PROGRESS.md`](docs/PROGRESS.md). The owner's brief and the offline
+Newsletter Studio v1.0 this tool grew from are in `Kickoff pack/`.
 
----
+Built on the org's `internal-tool-template` (Next.js + Supabase + Cloudflare
+Workers) so the dev team can take it over. Separate from Extra Works Hub.
 
-## What you need before starting
+## What works today (batch one)
 
-| You need                                      | Where to get it                                                                   |
-| --------------------------------------------- | --------------------------------------------------------------------------------- |
-| A Mac                                         | —                                                                                 |
-| The **Claude Code** app, signed in            | ask IT if you don't have it                                                       |
-| A **GitHub** account (free)                   | create it at [github.com/signup](https://github.com/signup) — use your work email |
-| Membership in the Orascom GitHub organization | send your GitHub username to the dev team; you need it to see this page           |
-| About an hour for the first conversation      | ☕                                                                                |
+| Screen        | Who                              | What                                                                                      |
+| ------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Home**      | admin, client relations, viewer  | this cycle's units by project, things needing attention, storage use (admin)              |
+| **Templates** | everyone (designer & admin edit) | drop a .pptx in → check report → saved as a new version; choose the version in use        |
+| **Projects**  | admin                            | other names, unit-code pattern, template, this cycle's project figures; fix unknown names |
+| **Import**    | admin                            | upload the Excel → preview new / changed / removed units → apply; close / re-open cycles  |
+| **Users**     | admin                            | invite with a one-time sign-in link to copy and send; roles; deactivate                   |
+| **Settings**  | everyone (tool settings: admin)  | your name; photo quality and the CC list                                                  |
 
-That's all — GitHub is the only account you need up front. Two more free
-accounts (**Supabase** for the database, **Cloudflare** for the hosting) come
-into play only when you put your tool on the internet — and if you don't
-have them yet, Claude walks you through creating them right then, in a
-couple of clicks each (Supabase signs up with your GitHub; Cloudflare with
-your work email). Already have them? They're simply reused. You do **not**
-need a company server, a budget, or anyone's permission to start.
+Coming next: units list and unit page, photo intake, generating newsletters
+(batch 2); converted files, approval, clients, Outlook drafts (batch 3); cycle
+archive (batch 4). See `docs/plans/001-foundation.md`.
 
----
+## Run it locally
 
-## Getting started — 3 steps
+Needs Node.js 22, pnpm and Docker (or Claude Code on the web, which has them).
 
-### 1 · Make your own copy of this kit
-
-On this page on GitHub, click the green **“Use this template”** button →
-**“Create a new repository”**. Then:
-
-- **Owner:** your own GitHub account
-- **Name:** your tool's name, in small letters with dashes — like
-  `tool-linen-tracker` or `tool-beach-permits`
-- **Private** ✓
-
-### 2 · Open it in Claude Code
-
-Open the Claude Code app, and open (clone) the repository you just created.
-If you're not sure how, tell Claude: _“help me clone my repository
-tool-whatever-you-named-it”_ — it will handle it.
-
-### 3 · Type `/kickoff` and just talk
-
-Describe what you want to build, in your own words. Claude will interview
-you — one simple question at a time, about the _things_ you track, the
-_people_ who use them, and the _screens_ they need. There's nothing to
-install or configure first; while you're talking, Claude quietly prepares
-your computer in the background.
-
-By the end you'll have a written plan you approved, and then a **working
-app on your own machine** — with sample users you can log in as and click
-around.
-
-Have a requirements document already? Just give it to Claude at the start —
-it will read it and only ask about what's missing.
-
----
-
-## The five commands
-
-These are the only commands you'll ever need. Type them in Claude Code:
-
-| Command            | What it does                                             | When                             |
-| ------------------ | -------------------------------------------------------- | -------------------------------- |
-| **`/kickoff`**     | Interviews you, then builds the first working version    | Once, at the start               |
-| **`/go-live`**     | Puts your tool on the internet, at its own web address   | When you're ready to share it    |
-| **`/new-feature`** | Adds something new — a screen, a rule, a thing to track  | Any time after kickoff           |
-| **`/fix-it`**      | Finds and fixes whatever is broken                       | When something looks wrong       |
-| **`/handover`**    | Checks everything and packages the tool for the dev team | When your tool has proven itself |
-
-Anything else — “change this label”, “show me the requests screen”, “who
-can delete things?” — just ask Claude in normal words.
-
----
-
-## Running it yourself (when Claude isn't available)
-
-Your tool doesn't need Claude to run — Claude builds it; the tool itself is
-just a program on your machine (and, once live, a website that stays up on
-its own). If you hit your Claude usage limit and want to open the local
-version yourself: open **Terminal**, go to your tool's folder, and run these
-three commands, one at a time:
-
-```
-open -a Docker
-pnpm exec supabase start
-pnpm dev
+```bash
+pnpm install
+pnpm exec supabase start      # in a cloud container add: -x edge-runtime,functions,analytics,vector,realtime,imgproxy,studio
 ```
 
-Wait for Docker (the whale icon) to finish starting before the second
-command — if it complains, just run it again. Then open
-**http://localhost:3000** in your browser and log in as usual. To stop:
-press `Ctrl+C` in the Terminal. ("Already running" messages are fine —
-it means that part was still on.)
+Write `.env.local` from `.env.example` with the values from
+`pnpm exec supabase status -o env` (`API_URL`, `PUBLISHABLE_KEY`,
+`SECRET_KEY`), then:
 
----
+```bash
+pnpm db:reset          # database from migrations + the fake dev users
+pnpm load-templates    # the 15 reference templates as version 1
+pnpm dev               # http://localhost:3000
+```
 
-## Good to know (the honest small print)
+### Dev logins (local only, fake)
 
-- **It runs on free accounts.** Free has three quirks, and Claude handles
-  all of them: **inviting colleagues** works through a personal sign-in
-  link Claude gives you to forward (normal email invites come later, when
-  the dev team connects company email); the **database takes a nap** if
-  nobody uses the tool for about a week (data is safe — `/fix-it` wakes it
-  up); and there are generous but real **size limits** (a small team's tool
-  won't come near them).
-- **You approve before anything is built.** Claude writes the plan down and
-  reads it back. Nothing gets built that isn't in the plan you said yes to.
-- **Some ideas belong with the dev team instead.** If your tool needs
-  payments, customer (non-employee) users, or connections into company
-  systems, Claude will say so and help you write it up for the dev team —
-  usually the rest of your idea can still be built now, with that one part
-  parked for later.
-- **Graduation is the goal, not a failure.** When your tool becomes part of
-  daily operations, run `/handover` — the dev team moves it onto company
-  accounts and takes over the care and feeding. Because it was built from
-  this kit, that's an afternoon's work for them, not a rebuild.
+Password for all: `devpassword123`
 
----
+| Email                 | Role             |
+| --------------------- | ---------------- |
+| `admin@dev.local`     | Admin (Planning) |
+| `designer@dev.local`  | Designer         |
+| `relations@dev.local` | Client relations |
+| `member@dev.local`    | Viewer           |
 
-## For developers
+### Checks
 
-Everything technical lives in the docs: architecture and conventions in
-[`docs/template/RULES.md`](docs/template/RULES.md), approved patterns in
-[`docs/template/RECIPES.md`](docs/template/RECIPES.md), the graduation +
-company-account migration checklist in
-[`docs/template/HANDOFF.md`](docs/template/HANDOFF.md), and template
-maintenance rules (including the hard budgets that keep this kit small) in
-[`CONTRIBUTING.md`](CONTRIBUTING.md).
+| Command               | What                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm verify`         | lint + types + unit tests (the gate)                                               |
+| `pnpm test:rls`       | the role matrix in the real local database, signed in as each role                 |
+| `pnpm e2e`            | the screens in a browser, as each role (`PW_CHROMIUM_PATH=…` in a cloud container) |
+| `pnpm migration-lint` | migrations are additive and every table has RLS                                    |
 
-**Stack:** Next.js (App Router) + TypeScript strict · Supabase (Auth +
-Postgres, RLS-first) · shadcn/ui + Tailwind v4 · Cloudflare Workers via
-OpenNext · Vitest + Playwright. Version: see `TEMPLATE_VERSION` and
-[`docs/template/CHANGELOG.md`](docs/template/CHANGELOG.md).
+## Project structure
+
+```
+src/lib/merge/          the merge engine — pure TypeScript (template reader now; filling in batch 2)
+src/lib/import/         the Excel adapter (replaceable by a live feed) + project matching
+src/features/projects/  projects, other names, unit patterns
+src/features/templates/ templates and versions (upload, check, active version, download)
+src/features/cycles/    import (stage → preview → apply) and cycles
+src/features/admin-users/ users and sign-in links
+src/features/settings/  profile and tool settings
+src/app/(app)/          the screens
+supabase/migrations/    tables, RLS policies, the templates bucket, apply_import()
+scripts/load-templates.ts  loads Kickoff pack/reference/Templates
+tests/unit · tests/rls · tests/e2e
+```
+
+## Deliberately not in this tool (v1)
+
+An in-browser design editor; unit owners reading newsletters online; Arabic;
+the tool sending email itself (Outlook drafts only); server-side PDF/JPEG
+conversion; a live iGouna/ERP feed; storage beyond the free plan; custom
+domain, company single sign-on, custom email. The dev-team items are listed
+under "Graduation triggers" in `docs/PROJECT.md`.
+
+## Going live
+
+`/go-live` in Claude Code puts it on the owner's own free Supabase and
+Cloudflare accounts. After the first deploy, run `pnpm load-templates:cloud`
+once to load the reference templates.

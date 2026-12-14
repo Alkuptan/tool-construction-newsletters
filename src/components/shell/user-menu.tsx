@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Enums } from "@/lib/supabase/database.types";
+import { ROLE_LABELS } from "@/lib/roles";
 
 function initials(name: string): string {
   return (
@@ -70,7 +71,7 @@ export function UserMenu({
           <span className="text-sm font-medium text-foreground">{name}</span>
           <span className="truncate">{email}</span>
           <Badge variant="secondary" className="mt-1 capitalize">
-            {role}
+            {ROLE_LABELS[role]}
           </Badge>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

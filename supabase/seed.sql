@@ -3,10 +3,14 @@
 -- through the admin API.)
 --
 -- Dev logins (local only — never create these on a production project):
---   admin@dev.local   / devpassword123   (admin)
---   member@dev.local  / devpassword123   (member)
--- The negative-permission check in the verification loop signs in as
--- member@dev.local and confirms members CANNOT do admin things.
+--   admin@dev.local     / devpassword123   (Admin — Planning)
+--   designer@dev.local  / devpassword123   (Designer)
+--   relations@dev.local / devpassword123   (Client relations)
+--   member@dev.local    / devpassword123   (Viewer — the `member` role)
+-- The negative-permission check in the verification loop signs in as each
+-- and confirms they CANNOT do what the role matrix in docs/SPEC.md forbids.
+-- The template files themselves are loaded by `pnpm load-templates` (files
+-- cannot be put in storage from SQL).
 
 -- Creating auth users directly in SQL is a local-dev-only pattern; the
 -- handle_new_user trigger creates the matching profiles rows.
@@ -24,7 +28,7 @@ values
     extensions.crypt('devpassword123', extensions.gen_salt('bf')),
     now(),
     '{"provider":"email","providers":["email"]}',
-    '{"full_name":"Dev Admin","role":"admin"}',
+    '{"full_name":"Dev Admin"}',
     now(), now(), '', '', '', ''
   ),
   (
@@ -34,7 +38,27 @@ values
     extensions.crypt('devpassword123', extensions.gen_salt('bf')),
     now(),
     '{"provider":"email","providers":["email"]}',
-    '{"full_name":"Dev Member","role":"member"}',
+    '{"full_name":"Dev Viewer"}',
+    now(), now(), '', '', '', ''
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000',
+    '00000000-0000-0000-0000-000000000003',
+    'authenticated', 'authenticated', 'designer@dev.local',
+    extensions.crypt('devpassword123', extensions.gen_salt('bf')),
+    now(),
+    '{"provider":"email","providers":["email"]}',
+    '{"full_name":"Dev Designer"}',
+    now(), now(), '', '', '', ''
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000',
+    '00000000-0000-0000-0000-000000000004',
+    'authenticated', 'authenticated', 'relations@dev.local',
+    extensions.crypt('devpassword123', extensions.gen_salt('bf')),
+    now(),
+    '{"provider":"email","providers":["email"]}',
+    '{"full_name":"Dev Relations"}',
     now(), now(), '', '', '', ''
   );
 
@@ -54,6 +78,18 @@ values
     '00000000-0000-0000-0000-000000000002',
     '{"sub":"00000000-0000-0000-0000-000000000002","email":"member@dev.local","email_verified":true}',
     'email', now(), now(), now()
+  ),
+  (
+    gen_random_uuid(), '00000000-0000-0000-0000-000000000003',
+    '00000000-0000-0000-0000-000000000003',
+    '{"sub":"00000000-0000-0000-0000-000000000003","email":"designer@dev.local","email_verified":true}',
+    'email', now(), now(), now()
+  ),
+  (
+    gen_random_uuid(), '00000000-0000-0000-0000-000000000004',
+    '00000000-0000-0000-0000-000000000004',
+    '{"sub":"00000000-0000-0000-0000-000000000004","email":"relations@dev.local","email_verified":true}',
+    'email', now(), now(), now()
   );
 
 -- Promote the dev admin. handle_new_user() deliberately creates every profile
@@ -61,10 +97,5 @@ values
 -- explicitly by a trusted path — here the seed, in prod the create-admin
 -- script / invite action.
 update public.profiles set role = 'admin' where email = 'admin@dev.local';
-
--- Sample rows for the teaching slice (deleted along with it by /kickoff).
-insert into public.example_items (title, details, status, created_by)
-values
-  ('Fix the beach gate latch', 'Reported by security — latch sticks in the morning.', 'open', '00000000-0000-0000-0000-000000000002'),
-  ('Order replacement umbrellas', '12 units for the west lagoon.', 'in_progress', '00000000-0000-0000-0000-000000000002'),
-  ('Repaint kiosk 4', null, 'done', '00000000-0000-0000-0000-000000000001');
+update public.profiles set role = 'designer' where email = 'designer@dev.local';
+update public.profiles set role = 'client_relations' where email = 'relations@dev.local';

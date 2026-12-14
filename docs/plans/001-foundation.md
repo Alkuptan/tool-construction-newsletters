@@ -1,9 +1,10 @@
 # 001 — Foundation (batch one)
 
 > Written at `/kickoff` on 2026-12-14, from the approved `docs/SPEC.md`.
-> **Not built yet**: this laptop has no Node.js / pnpm / Docker (see
-> `docs/PROGRESS.md`). The next session with those tools starts here, after
-> finishing kickoff Phase 3 (local environment).
+> **Built 2026-12-14** (Claude Code on the web). Choices made while building
+> are DECISIONS 0010–0013. Beyond the plan: close / re-open a cycle on the
+> Import screen, "names that match no project" with a one-click fix on
+> Projects, and the role matrix checked in the database (`pnpm test:rls`).
 
 ## What batch one delivers (business terms)
 
@@ -32,17 +33,17 @@ Client relations, Viewer. Seed one dev user per role:
 
 ## Tables + policies (each with RLS in the same migration)
 
-| Table                | Read                                  | Write                        |
-| -------------------- | ------------------------------------- | ---------------------------- |
-| `projects`           | everyone signed in                    | admin                        |
-| `project_aliases`    | everyone signed in                    | admin                        |
-| `templates`          | everyone signed in                    | admin, designer              |
-| `template_versions`  | everyone signed in                    | admin, designer (insert; set active) — never update the file |
-| `cycles`             | admin, client relations, viewer       | admin                        |
-| `imports` (staged Excel + preview) | admin                   | admin                        |
-| `cycle_units`        | admin, client relations, viewer       | admin (via import apply)     |
-| `project_figures` (per cycle) | admin, client relations, viewer | admin (via import apply)    |
-| `app_settings` (photo quality, CC list) | admin              | admin                        |
+| Table                                   | Read                            | Write                                                        |
+| --------------------------------------- | ------------------------------- | ------------------------------------------------------------ |
+| `projects`                              | everyone signed in              | admin                                                        |
+| `project_aliases`                       | everyone signed in              | admin                                                        |
+| `templates`                             | everyone signed in              | admin, designer                                              |
+| `template_versions`                     | everyone signed in              | admin, designer (insert; set active) — never update the file |
+| `cycles`                                | admin, client relations, viewer | admin                                                        |
+| `imports` (staged Excel + preview)      | admin                           | admin                                                        |
+| `cycle_units`                           | admin, client relations, viewer | admin (via import apply)                                     |
+| `project_figures` (per cycle)           | admin, client relations, viewer | admin (via import apply)                                     |
+| `app_settings` (photo quality, CC list) | admin                           | admin                                                        |
 
 Storage buckets (private, served through a signed route): `templates`
 (designer + admin write). Photo, newsletter and client tables arrive in later

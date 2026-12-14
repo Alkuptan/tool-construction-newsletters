@@ -5,7 +5,9 @@ import { test, expect, type Page } from "@playwright/test";
  *
  * Prerequisites:
  *   1. Local Supabase with dev users seeded:  pnpm db:reset
- *      (seeds admin@dev.local / member@dev.local, password devpassword123)
+ *      (seeds one user per role — admin@dev.local, designer@dev.local,
+ *      relations@dev.local, member@dev.local — password devpassword123)
+ *   1b. The reference templates loaded: pnpm load-templates
  *   2. App running: `pnpm dev`, or let the Playwright webServer in
  *      playwright.config.ts start it.
  *

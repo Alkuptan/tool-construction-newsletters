@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS } from "@/components/shell/nav-config";
+import { navItemsFor } from "@/components/shell/nav-config";
 // Type-only import from the generated types file — client components must
 // never import @/lib/supabase/dal (server-only), so Role comes from here.
 import type { Enums } from "@/lib/supabase/database.types";
@@ -14,7 +14,7 @@ import type { Enums } from "@/lib/supabase/database.types";
  */
 export function Nav({ role }: { role: Enums<"app_role"> }) {
   const pathname = usePathname();
-  const items = NAV_ITEMS.filter((item) => !item.adminOnly || role === "admin");
+  const items = navItemsFor(role);
 
   return (
     <nav className="flex flex-col gap-1 p-3">

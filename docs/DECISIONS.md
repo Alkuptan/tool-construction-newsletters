@@ -84,3 +84,62 @@
 - **Why:** Every new sign-up is created as `member`, so the safe default is
   read-only; no change to the new-user trigger is needed.
 - **Forecloses:** Nothing.
+
+## 0010 — Office files are read with fflate and the v1.0 readers, not a spreadsheet library
+
+- **What:** Added `fflate` (pure-JavaScript zip/deflate, ~30 KB). The template
+  reader (`src/lib/merge/`) and the Excel reader (`src/lib/import/xlsx.ts`)
+  are ports of Newsletter Studio v1.0's own `unzip`/`readXlsx`, with
+  `DOMParser` replaced by a small tag matcher (`src/lib/merge/xml.ts`) and the
+  browser's `DecompressionStream` replaced by fflate.
+- **Why:** The brief says port the working engine, and the merge module must be
+  pure TypeScript with no browser or server dependencies (DECISIONS 0004):
+  fflate runs the same in the browser, Node, tests and a future server. A
+  spreadsheet library (SheetJS, ExcelJS) would add ~0.5–1 MB for the one
+  workbook shape v1.0 already reads.
+- **Forecloses:** Reading `.xls` (old Excel) or formulas' cached values beyond
+  what v1.0 reads. The adapter is replaceable (0006) if that is ever needed.
+
+## 0011 — The browser does the heavy reading; the server records and checks who
+
+- **What:** The template check report and the Excel's units are produced in
+  the browser and sent to server actions, which validate their shape (Zod),
+  check the role, and store them. Template files go straight from the browser
+  to the private `templates` bucket (storage policy: admin, designer); the
+  action confirms the file is there before recording the version. Applying an
+  import is one database function (`apply_import`, SECURITY INVOKER, so RLS
+  applies) in one transaction.
+- **Why:** The free Worker allows ~10 ms of processing per request (Hub
+  DECISIONS 0068). The report is advice to the designer; the stored file is the
+  truth, and generating (batch 2) reads the file itself.
+- **Forecloses:** Nothing — on a bigger host the same pure modules can run in
+  the actions.
+
+## 0012 — Import rules settled while building
+
+- **What:** (1) A unit on both "Per Unit" and "1Y Delivery" keeps the Per Unit
+  row; the preview lists it (owner's default, spec open question 2).
+  (2) Only an explicit `No` in the Export column means "Not this quarter"; a
+  blank cell is included. (3) Units whose project name matches nothing are
+  imported with no project and listed on Home and Projects; adding the name as
+  another name of a project re-matches them at once. (4) Units missing from a
+  later import of the same cycle are marked removed, not deleted (photos and
+  newsletters will hang off them). (5) When the named project's unit-code
+  pattern rejects a unit and another project's pattern accepts it, the pattern
+  wins ("Kamaran" + `K6-101` → Kamaran K6); v1.0 sent it to Kamaran K5.
+  (6) A one-cell title row above the table is skipped when finding headers.
+- **Why:** Safe defaults that never lose data and never need a re-import to fix
+  a name.
+- **Forecloses:** Nothing.
+
+## 0013 — Copied from Extra Works Hub (no runtime link)
+
+- **What:** The one-time sign-in link flow (Users → link to copy; `/auth/confirm`
+  with a Continue button; POST to `/auth/callback`), `@/components/link` (no
+  prefetch — every screen must import it, not `next/link`), `WaitTurn`,
+  `ScreenAge`, `BusyScreen` (error screens), `LoadProblem`, the "busy database
+  is not signed out" check in `dal.ts`, 180-second screen cache
+  (`staleTimes`), `.github/workflows/deploy.yml` and `scripts/check-laptop.ps1`.
+- **Why:** Brief §6 M7 and §9: the Hub's free-plan and sign-in lessons from day one.
+- **Forecloses:** Nothing. `deploy.yml` still names the Hub's database region
+  (eu-central-1) for the pooler; `/go-live` sets it for this project.

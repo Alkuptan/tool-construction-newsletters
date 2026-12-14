@@ -4,9 +4,21 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/supabase/dal";
 import { createClient } from "@/lib/supabase/server";
-import { RateLimitedError, ValidationError, fromError, toResult, type Result } from "@/lib/errors";
+import {
+  ForbiddenError,
+  RateLimitedError,
+  ValidationError,
+  fromError,
+  toResult,
+  type Result,
+} from "@/lib/errors";
 import { log } from "@/lib/log";
-import { updateMyNameSchema, type UpdateMyNameInput } from "@/features/settings/schema";
+import {
+  toolSettingsSchema,
+  updateMyNameSchema,
+  type UpdateMyNameInput,
+} from "@/features/settings/schema";
+import { canManageToolSettings } from "@/features/settings/permissions";
 
 export async function updateMyName(input: UpdateMyNameInput): Promise<Result<null>> {
   try {
@@ -36,6 +48,43 @@ export async function updateMyName(input: UpdateMyNameInput): Promise<Result<nul
     log.info("Profile name updated", { userId: user.id });
     // "layout" scope: the shell's user menu shows the name on every page.
     revalidatePath("/", "layout");
+    return toResult(null);
+  } catch (err) {
+    return fromError(err);
+  }
+}
+
+export async function updateToolSettings(input: unknown): Promise<Result<null>> {
+  try {
+    const user = await requireUser();
+    const supabase = await createClient();
+    const { data: allowed, error: rateError } = await supabase.rpc("check_rate_limit", {
+      p_scope: "settings",
+      p_max: 10,
+      p_window_seconds: 60,
+    });
+    if (rateError) throw rateError;
+    if (!allowed) throw new RateLimitedError();
+    const parsed = toolSettingsSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues, parsed.error.issues[0]?.message);
+    }
+    // Mirrors RLS app_settings_update (migration 0006): admin only.
+    if (!canManageToolSettings(user)) throw new ForbiddenError();
+
+    const { error } = await supabase
+      .from("app_settings")
+      .update({
+        photo_max_edge: parsed.data.photoMaxEdge,
+        photo_quality: parsed.data.photoQuality,
+        photo_keep_originals: parsed.data.photoKeepOriginals,
+        cc_emails: [...new Set(parsed.data.ccEmails)],
+      })
+      .eq("id", true);
+    if (error) throw error;
+
+    log.info("Tool settings updated", { by: user.id });
+    revalidatePath("/settings");
     return toResult(null);
   } catch (err) {
     return fromError(err);

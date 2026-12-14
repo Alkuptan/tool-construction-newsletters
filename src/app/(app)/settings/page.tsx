@@ -5,9 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ROLE_LABELS } from "@/lib/roles";
+import { canManageToolSettings } from "@/features/settings/permissions";
+import { getToolSettings } from "@/features/settings/queries";
+import { ToolSettingsForm } from "@/features/settings/components/tool-settings-form";
 
 export default async function SettingsPage() {
   const user = await requireSessionPage();
+  const settings = canManageToolSettings(user) ? await getToolSettings() : null;
 
   return (
     <>
@@ -27,12 +32,24 @@ export default async function SettingsPage() {
           </div>
           <div className="flex flex-col gap-2">
             <Label>Role</Label>
-            <Badge variant="secondary" className="capitalize">
-              {user.role}
-            </Badge>
+            <Badge variant="secondary">{ROLE_LABELS[user.role]}</Badge>
           </div>
         </CardContent>
       </Card>
+      {settings ? (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Tool settings</CardTitle>
+            <CardDescription>
+              Photo quality (default: up to 4000 px at 0.92, print quality for any frame) and the CC
+              list for all projects. Admin only.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ToolSettingsForm initial={settings} />
+          </CardContent>
+        </Card>
+      ) : null}
     </>
   );
 }

@@ -20,14 +20,14 @@ non-developer through Claude Code, on the org-standard stack.
 
 ## Current focus
 
-<!-- Maintained across sessions. At session start, read docs/SPEC.md and
-docs/PROGRESS.md. After completing work, update this section and append to
-docs/PROGRESS.md. -->
-
-Kickoff interview done and spec approved (2026-12-14). Nothing built yet:
-the owner's laptop has only Git. Next: run `/kickoff` on a machine with
-Node.js 22 + Docker (or Claude Code on the web) — skip the interview, resume
-at Phase 3 (local environment), then build `docs/plans/001-foundation.md`.
+Batch one built (2026-12-14, PR from `claude/gracious-darwin-r0bg12`): four
+roles, Templates (upload, check report, versions, active one), Projects,
+Import (Excel → preview → apply, cycles), Home, Users (sign-in links),
+Settings. Next: `/go-live` on the owner's own Supabase + Cloudflare accounts
+(then `pnpm load-templates:cloud`), then batch 2 — units list, unit page,
+photo intake, generating newsletters (`src/lib/merge` fill-in part).
+Extra checks beyond `pnpm verify`: `pnpm test:rls` (role matrix in the
+database) and `pnpm e2e` (screens as each role) — both need the local database.
 
 ## The five commands
 

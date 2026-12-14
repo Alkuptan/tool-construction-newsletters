@@ -20,8 +20,10 @@ import {
   inviteUserSchema,
   setUserActiveSchema,
   setUserRoleSchema,
+  signInLinkSchema,
   type InviteUserInput,
   type SetUserActiveInput,
+  type SignInLinkInput,
   type SetUserRoleInput,
 } from "@/features/admin-users/schema";
 
@@ -40,6 +42,42 @@ async function checkAdminRateLimit(): Promise<void> {
 
 // Invite links must point at THIS deployment. Prefer the configured site URL;
 // fall back to the request's own origin for previews/local dev.
+/**
+ * A one-time sign-in link that opens "set your password" (DECISIONS 0034).
+ * The free plan's email reaches only the owner's own address, and Supabase's
+ * emailed links sign people in in a form the tool cannot pick up; so the
+ * admin copies this link and sends it. It goes to /auth/confirm first, so an
+ * email scanner opening it does not use it up.
+ */
+async function oneTimeLink(
+  adminClient: ReturnType<typeof createAdminClient>,
+  siteUrl: string,
+  type: "invite" | "recovery",
+  email: string,
+  fullName?: string,
+): Promise<{ link: string; userId: string | null; type: "invite" | "recovery" }> {
+  let kind = type;
+  let { data, error } =
+    kind === "invite"
+      ? await adminClient.auth.admin.generateLink({
+          type: "invite",
+          email,
+          options: { data: { full_name: fullName } },
+        })
+      : await adminClient.auth.admin.generateLink({ type: "recovery", email });
+  if (error && error.code === "email_exists") {
+    kind = "recovery";
+    ({ data, error } = await adminClient.auth.admin.generateLink({ type: "recovery", email }));
+  }
+  if (error) throw error;
+  const token = data.properties?.hashed_token;
+  if (!token) throw new Error("No sign-in link was returned.");
+  const link =
+    `${siteUrl.replace(/\/+$/, "")}/auth/confirm` +
+    `?token_hash=${encodeURIComponent(token)}&type=${kind}&next=/reset-password`;
+  return { link, userId: data.user?.id ?? null, type: kind };
+}
+
 async function getSiteUrl(): Promise<string> {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
   const h = await headers();
@@ -48,7 +86,7 @@ async function getSiteUrl(): Promise<string> {
   return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
 }
 
-export async function inviteUser(input: InviteUserInput): Promise<Result<null>> {
+export async function inviteUser(input: InviteUserInput): Promise<Result<{ link: string }>> {
   try {
     const admin = await requireRole("admin");
     const parsed = inviteUserSchema.safeParse(input);
@@ -62,28 +100,27 @@ export async function inviteUser(input: InviteUserInput): Promise<Result<null>> 
     // which is safe because requireRole('admin') gated this whole action.
     const adminClient = createAdminClient();
     const siteUrl = await getSiteUrl();
-    const { data: invited, error } = await adminClient.auth.admin.inviteUserByEmail(
+    const invited = await oneTimeLink(
+      adminClient,
+      siteUrl,
+      "invite",
       parsed.data.email,
-      {
-        data: { full_name: parsed.data.fullName },
-        redirectTo: `${siteUrl}/auth/callback?next=/reset-password`,
-      },
+      parsed.data.fullName,
     );
-    if (error) throw error;
 
-    if (parsed.data.role !== "member") {
+    if (parsed.data.role !== "member" && invited.type === "invite" && invited.userId) {
       // Fails safe: if this update errored the user would remain a 'member',
       // never over-privileged.
       const { error: roleErr } = await adminClient
         .from("profiles")
         .update({ role: parsed.data.role })
-        .eq("id", invited.user.id);
+        .eq("id", invited.userId);
       if (roleErr) throw roleErr;
     }
 
     log.info("User invited", { email: parsed.data.email, role: parsed.data.role, by: admin.id });
     revalidatePath("/admin/users");
-    return toResult(null);
+    return toResult({ link: invited.link });
   } catch (err) {
     return fromError(err);
   }
@@ -153,6 +190,27 @@ export async function setUserActive(input: SetUserActiveInput): Promise<Result<n
     });
     revalidatePath("/admin/users");
     return toResult(null);
+  } catch (err) {
+    return fromError(err);
+  }
+}
+
+/** A fresh sign-in link for an existing user who cannot sign in (forgot password, expired link). */
+export async function newSignInLink(input: SignInLinkInput): Promise<Result<{ link: string }>> {
+  try {
+    const admin = await requireRole("admin");
+    const parsed = signInLinkSchema.safeParse(input);
+    if (!parsed.success) throw new ValidationError(z.flattenError(parsed.error));
+    await checkAdminRateLimit();
+
+    const adminClient = createAdminClient();
+    const { data, error } = await adminClient.auth.admin.getUserById(parsed.data.userId);
+    if (error) throw error;
+    if (!data.user?.email) throw new NotFoundError("User not found.");
+    const made = await oneTimeLink(adminClient, await getSiteUrl(), "recovery", data.user.email);
+
+    log.info("Sign-in link made", { userId: parsed.data.userId, by: admin.id });
+    return toResult({ link: made.link });
   } catch (err) {
     return fromError(err);
   }

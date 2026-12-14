@@ -3,7 +3,7 @@ import { log } from "@/lib/log";
 /**
  * Every server action returns Result<T> — the client NEVER receives a thrown
  * error. Copy the action shape from the reference slice's actions.ts (the
- * fresh template ships src/features/example-items/actions.ts).
+ * reference slice here is src/features/projects/actions.ts).
  */
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; code: ErrorCode };
 

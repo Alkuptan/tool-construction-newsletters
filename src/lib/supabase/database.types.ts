@@ -1,7 +1,3 @@
-// GENERATED FILE — do not hand-edit.
-// Regenerate after every migration:
-//   local dev:      pnpm db:types:local
-//   linked project: pnpm db:types
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
@@ -32,6 +28,156 @@ export type Database = {
   };
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          cc_emails: string[];
+          id: boolean;
+          photo_keep_originals: boolean;
+          photo_max_edge: number;
+          photo_quality: number;
+          updated_at: string;
+        };
+        Insert: {
+          cc_emails?: string[];
+          id?: boolean;
+          photo_keep_originals?: boolean;
+          photo_max_edge?: number;
+          photo_quality?: number;
+          updated_at?: string;
+        };
+        Update: {
+          cc_emails?: string[];
+          id?: boolean;
+          photo_keep_originals?: boolean;
+          photo_max_edge?: number;
+          photo_quality?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      cycle_units: {
+        Row: {
+          created_at: string;
+          cycle_id: string;
+          delivery_date: string | null;
+          delivery_text: string;
+          description: string;
+          export_this_quarter: boolean;
+          extra: Json;
+          id: string;
+          poc: number | null;
+          project_id: string | null;
+          project_name: string;
+          removed: boolean;
+          source_sheet: string;
+          status_text: string;
+          unit_code: string;
+          unit_key: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          cycle_id: string;
+          delivery_date?: string | null;
+          delivery_text?: string;
+          description?: string;
+          export_this_quarter?: boolean;
+          extra?: Json;
+          id?: string;
+          poc?: number | null;
+          project_id?: string | null;
+          project_name?: string;
+          removed?: boolean;
+          source_sheet?: string;
+          status_text?: string;
+          unit_code: string;
+          unit_key: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          cycle_id?: string;
+          delivery_date?: string | null;
+          delivery_text?: string;
+          description?: string;
+          export_this_quarter?: boolean;
+          extra?: Json;
+          id?: string;
+          poc?: number | null;
+          project_id?: string | null;
+          project_name?: string;
+          removed?: boolean;
+          source_sheet?: string;
+          status_text?: string;
+          unit_code?: string;
+          unit_key?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cycle_units_cycle_id_fkey";
+            columns: ["cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "cycles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cycle_units_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cycles: {
+        Row: {
+          closed_at: string | null;
+          created_at: string;
+          id: string;
+          import_id: string | null;
+          opened_by: string | null;
+          period_label: string;
+          state: Database["public"]["Enums"]["cycle_state"];
+          updated_at: string;
+        };
+        Insert: {
+          closed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          import_id?: string | null;
+          opened_by?: string | null;
+          period_label: string;
+          state?: Database["public"]["Enums"]["cycle_state"];
+          updated_at?: string;
+        };
+        Update: {
+          closed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          import_id?: string | null;
+          opened_by?: string | null;
+          period_label?: string;
+          state?: Database["public"]["Enums"]["cycle_state"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cycles_import_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "imports";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cycles_opened_by_fkey";
+            columns: ["opened_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       example_items: {
         Row: {
           created_at: string;
@@ -70,6 +216,70 @@ export type Database = {
           },
         ];
       };
+      imports: {
+        Row: {
+          applied_at: string | null;
+          applied_by: string | null;
+          cycle_id: string | null;
+          file_name: string;
+          id: string;
+          payload: Json;
+          period_label: string;
+          staged_at: string;
+          staged_by: string | null;
+          status: Database["public"]["Enums"]["import_status"];
+          summary: Json;
+        };
+        Insert: {
+          applied_at?: string | null;
+          applied_by?: string | null;
+          cycle_id?: string | null;
+          file_name: string;
+          id?: string;
+          payload: Json;
+          period_label: string;
+          staged_at?: string;
+          staged_by?: string | null;
+          status?: Database["public"]["Enums"]["import_status"];
+          summary?: Json;
+        };
+        Update: {
+          applied_at?: string | null;
+          applied_by?: string | null;
+          cycle_id?: string | null;
+          file_name?: string;
+          id?: string;
+          payload?: Json;
+          period_label?: string;
+          staged_at?: string;
+          staged_by?: string | null;
+          status?: Database["public"]["Enums"]["import_status"];
+          summary?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "imports_applied_by_fkey";
+            columns: ["applied_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "imports_cycle_id_fkey";
+            columns: ["cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "cycles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "imports_staged_by_fkey";
+            columns: ["staged_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -100,6 +310,127 @@ export type Database = {
         };
         Relationships: [];
       };
+      project_aliases: {
+        Row: {
+          alias: string;
+          created_at: string;
+          id: string;
+          project_id: string;
+        };
+        Insert: {
+          alias: string;
+          created_at?: string;
+          id?: string;
+          project_id: string;
+        };
+        Update: {
+          alias?: string;
+          created_at?: string;
+          id?: string;
+          project_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_aliases_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      project_figures: {
+        Row: {
+          created_at: string;
+          cycle_id: string;
+          description: string;
+          header: string;
+          id: string;
+          poc: number | null;
+          project_id: string | null;
+          project_name: string;
+          removed: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          cycle_id: string;
+          description?: string;
+          header?: string;
+          id?: string;
+          poc?: number | null;
+          project_id?: string | null;
+          project_name: string;
+          removed?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          cycle_id?: string;
+          description?: string;
+          header?: string;
+          id?: string;
+          poc?: number | null;
+          project_id?: string | null;
+          project_name?: string;
+          removed?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_figures_cycle_id_fkey";
+            columns: ["cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "cycles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_figures_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      projects: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          sort_order: number;
+          template_id: string | null;
+          unit_pattern: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          sort_order?: number;
+          template_id?: string | null;
+          unit_pattern?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+          template_id?: string | null;
+          unit_pattern?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "templates";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       rate_limits: {
         Row: {
           count: number;
@@ -118,11 +449,110 @@ export type Database = {
         };
         Relationships: [];
       };
+      template_versions: {
+        Row: {
+          file_name: string;
+          file_size: number;
+          id: string;
+          report: Json;
+          storage_path: string;
+          template_id: string;
+          uploaded_at: string;
+          uploaded_by: string | null;
+          version_no: number;
+        };
+        Insert: {
+          file_name: string;
+          file_size: number;
+          id?: string;
+          report?: Json;
+          storage_path: string;
+          template_id: string;
+          uploaded_at?: string;
+          uploaded_by?: string | null;
+          version_no: number;
+        };
+        Update: {
+          file_name?: string;
+          file_size?: number;
+          id?: string;
+          report?: Json;
+          storage_path?: string;
+          template_id?: string;
+          uploaded_at?: string;
+          uploaded_by?: string | null;
+          version_no?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "template_versions_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "templates";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "template_versions_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      templates: {
+        Row: {
+          active_version_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_default: boolean;
+          name: string;
+          updated_at: string;
+        };
+        Insert: {
+          active_version_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_default?: boolean;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          active_version_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_default?: boolean;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "templates_active_version_fkey";
+            columns: ["active_version_id", "id"];
+            isOneToOne: false;
+            referencedRelation: "template_versions";
+            referencedColumns: ["id", "template_id"];
+          },
+          {
+            foreignKeyName: "templates_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      apply_import: { Args: { p_import_id: string }; Returns: string };
+      can_read_cycle_data: { Args: never; Returns: boolean };
+      can_write_templates: { Args: never; Returns: boolean };
       check_rate_limit: {
         Args: { p_max: number; p_scope: string; p_window_seconds: number };
         Returns: boolean;
@@ -131,10 +561,22 @@ export type Database = {
         Args: never;
         Returns: Database["public"]["Enums"]["app_role"];
       };
+      current_excel_headers: { Args: never; Returns: string[] };
       is_admin: { Args: never; Returns: boolean };
+      name_key: { Args: { value: string }; Returns: string };
+      storage_usage: {
+        Args: never;
+        Returns: {
+          bucket: string;
+          bytes: number;
+          files: number;
+        }[];
+      };
     };
     Enums: {
-      app_role: "admin" | "member";
+      app_role: "admin" | "member" | "designer" | "client_relations";
+      cycle_state: "open" | "closed" | "archived";
+      import_status: "staged" | "applied" | "discarded";
       item_status: "open" | "in_progress" | "done";
     };
     CompositeTypes: {
@@ -260,7 +702,9 @@ export const Constants = {
   },
   public: {
     Enums: {
-      app_role: ["admin", "member"],
+      app_role: ["admin", "member", "designer", "client_relations"],
+      cycle_state: ["open", "closed", "archived"],
+      import_status: ["staged", "applied", "discarded"],
       item_status: ["open", "in_progress", "done"],
     },
   },

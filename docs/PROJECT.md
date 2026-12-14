@@ -26,6 +26,25 @@
 - Do not put the owner's work email or real client (unit owner) data in any
   file in this repo — it is public on GitHub. Seed data uses fake units and
   `@dev.local` users only.
+- **Local database in a cloud container** (Claude Code on the web): the
+  Supabase edge-runtime container cannot start there ("error setting rlimit").
+  Start the stack without the parts this tool does not use:
+  `pnpm exec supabase start -x edge-runtime,functions,analytics,vector,realtime,imgproxy,studio`
+  (the same list CI uses). Docker may need starting first: `dockerd &`.
+  After `pnpm db:reset` there, file storage can answer "invalid response from
+  the upstream server" (the gateway kept the storage container's old
+  address): `docker restart supabase_kong_tool-construction-newsletters`.
+- **Playwright in a cloud container:** the pre-installed browser is not the
+  one this Playwright version expects. Run `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium pnpm e2e`.
+- **After `pnpm db:reset`, run `pnpm load-templates`**: template files live in
+  storage, which SQL cannot fill, so the 15 reference templates are loaded by
+  that script (also once on the cloud project: `pnpm load-templates:cloud`).
+- **Ids in Zod are `z.guid()`, not `z.uuid()`**: the seeded dev users have ids
+  like `00000000-…-000000000001`, which `z.uuid()` rejects.
+- **Template ↔ version joins need a hint**: `templates` and
+  `template_versions` are linked twice (versions → template, and the active
+  version), so PostgREST embeds must name the key, e.g.
+  `template_versions!template_versions_template_id_fkey(…)`.
 - On Windows, `python` may be the Microsoft Store stub and hang a command
   waiting for input — don't call it.
 

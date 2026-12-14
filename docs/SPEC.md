@@ -51,7 +51,7 @@ and flags names it doesn't recognise. It never changes the design file.
 Employees only. People join by a one-time sign-in link that the admin copies
 and forwards (no invitation emails).
 
-| Capability                                                         | Admin (Planning) |   Designer     | Client relations | Viewer |
+| Capability                                                         | Admin (Planning) |    Designer    | Client relations | Viewer |
 | ------------------------------------------------------------------ | :--------------: | :------------: | :--------------: | :----: |
 | Upload the quarter's units Excel, open / close / archive a cycle   |       yes        |       no       |        no        |   no   |
 | Manage projects (names, aliases, unit-code pattern, template)      |       yes        |       no       |        no        |   no   |
@@ -74,26 +74,26 @@ Seven things. Field types in plain terms.
 
 ### 1. Project
 
-| Field                          | Type                         | Must fill | Notes                                                   |
-| ------------------------------ | ---------------------------- | :-------: | ------------------------------------------------------- |
-| Name                           | short text                   |    yes    | unique                                                  |
-| Aliases                        | list of short texts          |    no     | every name the Excel or photo folders use for it        |
-| Unit-code pattern              | short text                   |    no     | e.g. `^K6-` sends K6 units to Kamaran K6                |
-| Template                       | link to a Template           |    no     | none → the "Default" template is used                   |
-| Per cycle: header, POC %, description | short text / number / long text | no | from the "Per Project" sheet, one set per cycle      |
+| Field                                 | Type                            | Must fill | Notes                                            |
+| ------------------------------------- | ------------------------------- | :-------: | ------------------------------------------------ |
+| Name                                  | short text                      |    yes    | unique                                           |
+| Aliases                               | list of short texts             |    no     | every name the Excel or photo folders use for it |
+| Unit-code pattern                     | short text                      |    no     | e.g. `^K6-` sends K6 units to Kamaran K6         |
+| Template                              | link to a Template              |    no     | none → the "Default" template is used            |
+| Per cycle: header, POC %, description | short text / number / long text |    no     | from the "Per Project" sheet, one set per cycle  |
 
 Admin-only. Seeded from `Kickoff pack/reference/config/projects.json` (21 projects).
 
 ### 2. Template (with versions)
 
-| Field                   | Type                    | Must fill | Notes                                                  |
-| ----------------------- | ----------------------- | :-------: | ------------------------------------------------------ |
-| Name                    | short text              |    yes    | e.g. "Kamaran", or "Default"                           |
-| Versions                | list                    |    yes    | each upload is a new version; one is **active**        |
-| Version: `.pptx` file   | file                    |    yes    | stored exactly as uploaded, never edited               |
-| Version: check report   | data                    |    yes    | fields found, photo frames found, unknown fields       |
-| Version: preview image  | picture                 |    no     | from the converter or uploaded by the designer         |
-| Version: uploaded by/at | person / date           |    yes    |                                                        |
+| Field                   | Type          | Must fill | Notes                                            |
+| ----------------------- | ------------- | :-------: | ------------------------------------------------ |
+| Name                    | short text    |    yes    | e.g. "Kamaran", or "Default"                     |
+| Versions                | list          |    yes    | each upload is a new version; one is **active**  |
+| Version: `.pptx` file   | file          |    yes    | stored exactly as uploaded, never edited         |
+| Version: check report   | data          |    yes    | fields found, photo frames found, unknown fields |
+| Version: preview image  | picture       |    no     | from the converter or uploaded by the designer   |
+| Version: uploaded by/at | person / date |    yes    |                                                  |
 
 A template with mistakes is still saved; its problems are shown to the designer.
 A template can serve several projects (Kamaran K5 and K6 share one). The 15
@@ -101,11 +101,11 @@ templates in `Kickoff pack/reference/Templates/` are loaded as version 1.
 
 ### 3. Cycle
 
-| Field          | Type                                  | Must fill | Notes                                  |
-| -------------- | ------------------------------------- | :-------: | -------------------------------------- |
-| Period label   | short text                            |    yes    | e.g. `Q3-2026`; this is `{{Date}}`     |
-| Import used    | link to the applied Excel import      |    no     | file name, who, when                   |
-| State          | choice: open / closed / archived      |    yes    | see journey below                      |
+| Field        | Type                             | Must fill | Notes                              |
+| ------------ | -------------------------------- | :-------: | ---------------------------------- |
+| Period label | short text                       |    yes    | e.g. `Q3-2026`; this is `{{Date}}` |
+| Import used  | link to the applied Excel import |    no     | file name, who, when               |
+| State        | choice: open / closed / archived |    yes    | see journey below                  |
 
 Cycle journey: `Open` → `Closed` (no more changes) → `Archived` (unused photos
 removed; only chosen photos and final PDF/JPEG kept). Admin moves it; admin
@@ -203,18 +203,18 @@ Full text: `Kickoff pack/KICKOFF-BRIEF.md` §6. The firm points:
 Ten screens. All are laptop screens (Edge/Chrome); the bulk photo folder needs
 a desktop browser. Phones can view but are not a target.
 
-| #  | Screen              | Who                         | What it shows / does                                                                 |
-| -- | ------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
-| 1  | **Home**            | everyone except designer    | this cycle's progress by stage and project, things needing attention, storage use (admin) — the **8am screen** for admin, client relations and viewer |
-| 2  | **Import**          | admin                       | upload the Excel → preview of changes → apply                                        |
-| 3  | **Units**           | admin, CR, viewer           | the cycle's units, filters (stage, project, missing photos, problems), select many → generate / download ZIP / make drafts |
-| 4  | **Unit page**       | admin, CR, viewer           | data, photo slots with a picker (swap, replace), newsletter files and stage, clients, send button |
-| 5  | **Photo intake**    | admin, CR                   | bulk folder matching and the upload queue with progress                             |
-| 6  | **Templates**       | admin, designer (viewer reads) | per project: upload a new version, check report, preview, set the active version — the **8am screen** for designers |
-| 7  | **Projects**        | admin                       | aliases, unit pattern, template, this cycle's project figures                        |
-| 8  | **Clients**         | admin, CR                   | unit → owner emails, with a sheet upload                                             |
-| 9  | **Converted files** | admin, CR                   | drop the PDF/JPEGs here; shows what matched and what didn't                          |
-| 10 | **Users**           | admin                       | invite links, roles, deactivate                                                       |
+| #   | Screen              | Who                            | What it shows / does                                                                                                                                  |
+| --- | ------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Home**            | everyone except designer       | this cycle's progress by stage and project, things needing attention, storage use (admin) — the **8am screen** for admin, client relations and viewer |
+| 2   | **Import**          | admin                          | upload the Excel → preview of changes → apply                                                                                                         |
+| 3   | **Units**           | admin, CR, viewer              | the cycle's units, filters (stage, project, missing photos, problems), select many → generate / download ZIP / make drafts                            |
+| 4   | **Unit page**       | admin, CR, viewer              | data, photo slots with a picker (swap, replace), newsletter files and stage, clients, send button                                                     |
+| 5   | **Photo intake**    | admin, CR                      | bulk folder matching and the upload queue with progress                                                                                               |
+| 6   | **Templates**       | admin, designer (viewer reads) | per project: upload a new version, check report, preview, set the active version — the **8am screen** for designers                                   |
+| 7   | **Projects**        | admin                          | aliases, unit pattern, template, this cycle's project figures                                                                                         |
+| 8   | **Clients**         | admin, CR                      | unit → owner emails, with a sheet upload                                                                                                              |
+| 9   | **Converted files** | admin, CR                      | drop the PDF/JPEGs here; shows what matched and what didn't                                                                                           |
+| 10  | **Users**           | admin                          | invite links, roles, deactivate                                                                                                                       |
 
 ## Explicitly OUT of scope for v1
 
@@ -237,10 +237,12 @@ a desktop browser. Phones can view but are not a target.
    settings. (Owner's choice.)
 3. **Tool name:** "Construction Newsletters". (Owner's choice.)
 
+4. **Approval by the same person who generated:** allowed (small team).
+   (Owner's default, not objected to.)
+5. **A unit in both "Per Unit" and "1Y Delivery":** one cycle unit; the
+   import preview flags the duplicate and keeps the "Per Unit" row. (Owner's
+   default, not objected to.)
+
 ## Open questions
 
-Defaults below are what will be built unless the owner says otherwise.
-
-1. **Approval by the same person who generated.** Default: allowed (small team).
-2. **A unit in both "Per Unit" and "1Y Delivery".** Default: one cycle unit;
-   the import preview flags the duplicate and keeps the "Per Unit" row.
+None at the moment.

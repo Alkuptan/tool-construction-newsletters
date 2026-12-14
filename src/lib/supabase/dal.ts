@@ -21,7 +21,18 @@ export const currentUser = cache(async (): Promise<Profile | null> => {
   const { data } = await supabase.auth.getClaims();
   const sub = data?.claims?.sub;
   if (!sub) return null;
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", sub).single();
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", sub)
+    .single();
+  // A profile that could not be READ (the database busy or unreachable) is not
+  // a person who is signed out: sending them to the login page then looked
+  // like being thrown out of the tool (plan 047). "No row" (PGRST116) is the
+  // one answer that means there is no profile.
+  if (error && error.code !== "PGRST116") {
+    throw new Error("The tool is busy: your profile could not be read.", { cause: error });
+  }
   // Deactivated users keep a valid JWT for up to ~1 hour after an admin sets
   // is_active=false. Treating them as anonymous here forces the layout-level
   // redirect to /login, which cleanly terminates their session.

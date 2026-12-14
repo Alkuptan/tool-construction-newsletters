@@ -4,7 +4,8 @@ import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { MoreHorizontal } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { setUserActive, setUserRole } from "@/features/admin-users/actions";
+import { newSignInLink, setUserActive, setUserRole } from "@/features/admin-users/actions";
+import { SignInLink } from "./sign-in-link";
 import { DataTable } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Tables } from "@/lib/supabase/database.types";
+import { ROLE_LABELS, type AppRole } from "../schema";
 
 type Profile = Tables<"profiles">;
 
@@ -36,18 +38,27 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 function RowActions({ profile, isSelf }: { profile: Profile; isSelf: boolean }) {
   const [isPending, startTransition] = useTransition();
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
 
-  function changeRole() {
+  function changeRole(nextRole: AppRole) {
     startTransition(async () => {
-      const nextRole = profile.role === "admin" ? "member" : "admin";
       const result = await setUserRole({ userId: profile.id, role: nextRole });
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
-      toast.success(
-        `${profile.full_name} is now ${nextRole === "admin" ? "an admin" : "a member"}.`,
-      );
+      toast.success(`${profile.full_name} is now: ${ROLE_LABELS[nextRole]}.`);
+    });
+  }
+
+  function makeLink() {
+    startTransition(async () => {
+      const result = await newSignInLink({ userId: profile.id });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setLink(result.data.link);
     });
   }
 
@@ -73,9 +84,18 @@ function RowActions({ profile, isSelf }: { profile: Profile; isSelf: boolean }) 
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem onSelect={changeRole} disabled={isPending}>
-            {profile.role === "admin" ? "Demote to member" : "Promote to admin"}
-          </DropdownMenuItem>
+          {(Object.keys(ROLE_LABELS) as AppRole[])
+            .filter((role) => role !== profile.role)
+            .map((role) => (
+              <DropdownMenuItem key={role} onSelect={() => changeRole(role)} disabled={isPending}>
+                Make {ROLE_LABELS[role]}
+              </DropdownMenuItem>
+            ))}
+          {profile.is_active ? (
+            <DropdownMenuItem onSelect={makeLink} disabled={isPending}>
+              New sign-in link
+            </DropdownMenuItem>
+          ) : null}
           {profile.is_active ? (
             <DropdownMenuItem
               variant="destructive"
@@ -91,6 +111,19 @@ function RowActions({ profile, isSelf }: { profile: Profile; isSelf: boolean }) 
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <Dialog open={link !== null} onOpenChange={(next) => !next && setLink(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Sign-in link for {profile.full_name}</DialogTitle>
+            <DialogDescription>
+              For a first sign-in, a forgotten password or an expired link. Their current password
+              keeps working until they set a new one.
+            </DialogDescription>
+          </DialogHeader>
+          {link ? <SignInLink name={profile.full_name} link={link} /> : null}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={confirmDeactivate} onOpenChange={setConfirmDeactivate}>
         <DialogContent>
@@ -134,11 +167,8 @@ export function UsersTable({
         accessorKey: "role",
         header: "Role",
         cell: ({ row }) => (
-          <Badge
-            variant={row.original.role === "admin" ? "default" : "secondary"}
-            className="capitalize"
-          >
-            {row.original.role}
+          <Badge variant={row.original.role === "admin" ? "default" : "secondary"}>
+            {ROLE_LABELS[row.original.role]}
           </Badge>
         ),
       },
