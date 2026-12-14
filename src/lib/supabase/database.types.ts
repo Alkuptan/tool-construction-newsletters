@@ -280,6 +280,136 @@ export type Database = {
           },
         ];
       };
+      newsletters: {
+        Row: {
+          cycle_id: string;
+          cycle_unit_id: string;
+          empty_fields: string[];
+          file_name: string;
+          fingerprint: string;
+          frames_without_photo: number[];
+          generated_at: string;
+          generated_by: string | null;
+          id: string;
+          stage: Database["public"]["Enums"]["newsletter_stage"];
+          storage_path: string;
+          template_version_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          cycle_id: string;
+          cycle_unit_id: string;
+          empty_fields?: string[];
+          file_name: string;
+          fingerprint?: string;
+          frames_without_photo?: number[];
+          generated_at?: string;
+          generated_by?: string | null;
+          id?: string;
+          stage?: Database["public"]["Enums"]["newsletter_stage"];
+          storage_path: string;
+          template_version_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          cycle_id?: string;
+          cycle_unit_id?: string;
+          empty_fields?: string[];
+          file_name?: string;
+          fingerprint?: string;
+          frames_without_photo?: number[];
+          generated_at?: string;
+          generated_by?: string | null;
+          id?: string;
+          stage?: Database["public"]["Enums"]["newsletter_stage"];
+          storage_path?: string;
+          template_version_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "newsletters_cycle_unit_id_cycle_id_fkey";
+            columns: ["cycle_unit_id", "cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "cycle_units";
+            referencedColumns: ["id", "cycle_id"];
+          },
+          {
+            foreignKeyName: "newsletters_generated_by_fkey";
+            columns: ["generated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "newsletters_template_version_id_fkey";
+            columns: ["template_version_id"];
+            isOneToOne: false;
+            referencedRelation: "template_versions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photos: {
+        Row: {
+          cycle_id: string;
+          file_name: string;
+          file_size: number;
+          height: number | null;
+          id: string;
+          source_key: string;
+          source_path: string;
+          storage_path: string;
+          taken_at: string | null;
+          uploaded_at: string;
+          uploaded_by: string | null;
+          width: number | null;
+        };
+        Insert: {
+          cycle_id: string;
+          file_name: string;
+          file_size: number;
+          height?: number | null;
+          id?: string;
+          source_key: string;
+          source_path: string;
+          storage_path: string;
+          taken_at?: string | null;
+          uploaded_at?: string;
+          uploaded_by?: string | null;
+          width?: number | null;
+        };
+        Update: {
+          cycle_id?: string;
+          file_name?: string;
+          file_size?: number;
+          height?: number | null;
+          id?: string;
+          source_key?: string;
+          source_path?: string;
+          storage_path?: string;
+          taken_at?: string | null;
+          uploaded_at?: string;
+          uploaded_by?: string | null;
+          width?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photos_cycle_id_fkey";
+            columns: ["cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "cycles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "photos_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -545,6 +675,51 @@ export type Database = {
           },
         ];
       };
+      unit_photos: {
+        Row: {
+          created_at: string;
+          cycle_id: string;
+          cycle_unit_id: string;
+          id: string;
+          photo_id: string;
+          slot: number | null;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          cycle_id: string;
+          cycle_unit_id: string;
+          id?: string;
+          photo_id: string;
+          slot?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          cycle_id?: string;
+          cycle_unit_id?: string;
+          id?: string;
+          photo_id?: string;
+          slot?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "unit_photos_cycle_unit_id_cycle_id_fkey";
+            columns: ["cycle_unit_id", "cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "cycle_units";
+            referencedColumns: ["id", "cycle_id"];
+          },
+          {
+            foreignKeyName: "unit_photos_photo_id_cycle_id_fkey";
+            columns: ["photo_id", "cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "photos";
+            referencedColumns: ["id", "cycle_id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -552,6 +727,7 @@ export type Database = {
     Functions: {
       apply_import: { Args: { p_import_id: string }; Returns: string };
       can_read_cycle_data: { Args: never; Returns: boolean };
+      can_work_cycle: { Args: never; Returns: boolean };
       can_write_templates: { Args: never; Returns: boolean };
       check_rate_limit: {
         Args: { p_max: number; p_scope: string; p_window_seconds: number };
@@ -564,6 +740,14 @@ export type Database = {
       current_excel_headers: { Args: never; Returns: string[] };
       is_admin: { Args: never; Returns: boolean };
       name_key: { Args: { value: string }; Returns: string };
+      photo_upload_settings: {
+        Args: never;
+        Returns: {
+          keep_originals: boolean;
+          max_edge: number;
+          quality: number;
+        }[];
+      };
       storage_usage: {
         Args: never;
         Returns: {
@@ -578,6 +762,7 @@ export type Database = {
       cycle_state: "open" | "closed" | "archived";
       import_status: "staged" | "applied" | "discarded";
       item_status: "open" | "in_progress" | "done";
+      newsletter_stage: "generated";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -706,6 +891,7 @@ export const Constants = {
       cycle_state: ["open", "closed", "archived"],
       import_status: ["staged", "applied", "discarded"],
       item_status: ["open", "in_progress", "done"],
+      newsletter_stage: ["generated"],
     },
   },
 } as const;

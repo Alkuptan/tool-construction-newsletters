@@ -269,3 +269,146 @@ describe("admin", () => {
     expect(error?.code).toBe("23505");
   });
 });
+
+describe("photos, slots and newsletters (batch two)", () => {
+  const JPEG = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" });
+  let unitId: string;
+  let photoId: string;
+
+  beforeAll(async () => {
+    const { data: u } = await admin
+      .from("cycle_units")
+      .select("id")
+      .eq("cycle_id", cycleId)
+      .limit(1)
+      .single();
+    unitId = u!.id;
+  });
+
+  async function addPhoto(client: Db) {
+    const { data: me } = await client.auth.getUser();
+    const path = `${cycleId}/${crypto.randomUUID()}.jpg`;
+    const up = await client.storage
+      .from("photos")
+      .upload(path, JPEG, { contentType: "image/jpeg" });
+    const row = await client
+      .from("photos")
+      .insert({
+        cycle_id: cycleId,
+        storage_path: path,
+        source_path: `RLS/${path}`,
+        source_key: `${path}|1|1`,
+        file_name: "x.jpg",
+        file_size: 4,
+        uploaded_by: me.user!.id,
+      })
+      .select("id")
+      .single();
+    return { up, row };
+  }
+
+  it("client relations CAN upload a photo, link it to a unit and set its slot", async () => {
+    const { up, row } = await addPhoto(relations);
+    expect(up.error).toBeNull();
+    expect(row.error).toBeNull();
+    photoId = row.data!.id;
+    const link = await relations
+      .from("unit_photos")
+      .insert({ cycle_id: cycleId, photo_id: photoId, cycle_unit_id: unitId })
+      .select("id")
+      .single();
+    expect(link.error).toBeNull();
+    const slot = await relations
+      .from("unit_photos")
+      .update({ slot: 20 })
+      .eq("id", link.data!.id)
+      .select("id");
+    expect(slot.data).toHaveLength(1);
+    expect((await relations.rpc("photo_upload_settings")).error).toBeNull();
+  });
+
+  it("a photo cannot be linked to a unit of another cycle", async () => {
+    const other = await admin.from("cycles").select("id").neq("id", cycleId).limit(1).maybeSingle();
+    if (!other.data) return; // only one cycle locally: nothing to cross
+    const { data: u } = await admin
+      .from("cycle_units")
+      .select("id")
+      .eq("cycle_id", other.data.id)
+      .limit(1)
+      .maybeSingle();
+    if (!u) return;
+    const link = await relations
+      .from("unit_photos")
+      .insert({ cycle_id: cycleId, photo_id: photoId, cycle_unit_id: u.id });
+    expect(link.error).not.toBeNull();
+  });
+
+  it("viewer CAN see photos but CANNOT upload, set slots or record newsletters", async () => {
+    expect((await viewer.from("photos").select("id").eq("id", photoId)).data).toHaveLength(1);
+    const { up, row } = await addPhoto(viewer);
+    expect(up.error).not.toBeNull();
+    expect(row.error?.code).toBe("42501");
+    const slot = await viewer
+      .from("unit_photos")
+      .update({ slot: 19 })
+      .eq("photo_id", photoId)
+      .select("id");
+    expect(slot.data).toEqual([]);
+    const { data: me } = await viewer.auth.getUser();
+    const { data: v } = await admin.from("template_versions").select("id").limit(1).single();
+    const nl = await viewer.from("newsletters").insert({
+      cycle_id: cycleId,
+      cycle_unit_id: unitId,
+      template_version_id: v!.id,
+      storage_path: "x.pptx",
+      file_name: "x.pptx",
+      generated_by: me.user!.id,
+    });
+    expect(nl.error?.code).toBe("42501");
+    expect((await viewer.rpc("photo_upload_settings")).error?.code).toBe("42501");
+  });
+
+  it("designer CANNOT see photos, links or newsletters", async () => {
+    expect((await designer.from("photos").select("id")).data).toEqual([]);
+    expect((await designer.from("unit_photos").select("id")).data).toEqual([]);
+    expect((await designer.from("newsletters").select("id")).data).toEqual([]);
+    const { data: p } = await admin
+      .from("photos")
+      .select("storage_path")
+      .eq("id", photoId)
+      .single();
+    const dl = await designer.storage.from("photos").download(p!.storage_path);
+    expect(dl.error).not.toBeNull();
+  });
+
+  it("client relations CAN record a newsletter, only as themselves", async () => {
+    const { data: me } = await relations.auth.getUser();
+    const { data: adminMe } = await admin.auth.getUser();
+    const { data: v } = await admin.from("template_versions").select("id").limit(1).single();
+    const row = {
+      cycle_id: cycleId,
+      cycle_unit_id: unitId,
+      template_version_id: v!.id,
+      storage_path: `${cycleId}/${unitId}/x.pptx`,
+      file_name: "x.pptx",
+    };
+    const forged = await relations
+      .from("newsletters")
+      .insert({ ...row, generated_by: adminMe.user!.id });
+    expect(forged.error?.code).toBe("42501");
+    const ok = await relations
+      .from("newsletters")
+      .upsert({ ...row, generated_by: me.user!.id }, { onConflict: "cycle_unit_id" });
+    expect(ok.error).toBeNull();
+  });
+
+  afterAll(async () => {
+    if (!photoId) return;
+    const { data: p } = await admin
+      .from("photos")
+      .delete()
+      .eq("id", photoId)
+      .select("storage_path");
+    if (p?.[0]) await admin.storage.from("photos").remove([p[0].storage_path]);
+  });
+});

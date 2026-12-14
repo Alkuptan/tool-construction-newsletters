@@ -109,7 +109,13 @@ test("client relations sees the cycle and templates but cannot upload or import"
 }) => {
   await login(page, "relations@dev.local");
   await expect(page.getByTestId("cycle-stats")).toBeVisible();
-  await expect(nav(page).getByRole("link")).toHaveText(["Home", "Templates", "Settings"]);
+  await expect(nav(page).getByRole("link")).toHaveText([
+    "Home",
+    "Units",
+    "Photos",
+    "Templates",
+    "Settings",
+  ]);
   await page.goto("/templates");
   await expect(page.getByRole("button", { name: "New template" })).toHaveCount(0);
   await page.getByTestId("template-card").first().click();

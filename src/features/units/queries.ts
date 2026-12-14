@@ -1,0 +1,83 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { loadBoard, type BoardUnit } from "./board";
+
+export type { BoardUnit, Stage } from "./board";
+export { STAGE_LABEL } from "./board";
+
+type Cycle = { id: string; periodLabel: string };
+
+export async function getBoard(cycle: Cycle): Promise<BoardUnit[]> {
+  const supabase = await createClient();
+  return loadBoard(supabase, cycle);
+}
+
+export type UnitPhotoView = BoardUnit["photos"][number] & { url: string | null };
+
+/** One unit with short-lived links to its photos (the bucket is private). */
+export async function getUnit(
+  cycle: Cycle,
+  unitId: string,
+): Promise<(Omit<BoardUnit, "photos"> & { photos: UnitPhotoView[] }) | null> {
+  const supabase = await createClient();
+  const [unit] = await loadBoard(supabase, cycle, { unitIds: [unitId] });
+  if (!unit) return null;
+  const paths = unit.photos.map((p) => p.storagePath);
+  const urls = new Map<string, string>();
+  if (paths.length) {
+    const { data, error } = await supabase.storage.from("photos").createSignedUrls(paths, 3600);
+    if (error) throw error;
+    for (const d of data ?? []) if (d.path && d.signedUrl) urls.set(d.path, d.signedUrl);
+  }
+  return {
+    ...unit,
+    photos: unit.photos.map((p) => ({ ...p, url: urls.get(p.storagePath) ?? null })),
+  };
+}
+
+export type IntakeData = {
+  units: { id: string; unit_code: string; project: string }[];
+  /** units that already have at least one photo */
+  withPhotos: string[];
+  /** source keys of photos already uploaded to this cycle (skipped) */
+  uploaded: string[];
+  settings: { maxEdge: number; quality: number; keepOriginals: boolean };
+};
+
+/** What the photo intake screen needs (admin, client relations). */
+export async function getIntakeData(cycle: Cycle): Promise<IntakeData> {
+  const supabase = await createClient();
+  const board = await loadBoard(supabase, cycle);
+  const uploaded: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("photos")
+      .select("source_key")
+      .eq("cycle_id", cycle.id)
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw error;
+    uploaded.push(...data.map((d) => d.source_key));
+    if (data.length < 1000) break;
+  }
+  const { data: s, error } = await supabase.rpc("photo_upload_settings").single();
+  if (error) throw error;
+  return {
+    units: board.map((u) => ({ id: u.id, unit_code: u.unitCode, project: u.projectName })),
+    withPhotos: board.filter((u) => u.photos.length).map((u) => u.id),
+    uploaded,
+    settings: {
+      maxEdge: s.max_edge,
+      quality: Number(s.quality),
+      keepOriginals: s.keep_originals,
+    },
+  };
+}
+
+/** Photo size/quality for uploads (admin, client relations — the function refuses others). */
+export async function getUploadSettings(): Promise<IntakeData["settings"]> {
+  const supabase = await createClient();
+  const { data: s, error } = await supabase.rpc("photo_upload_settings").single();
+  if (error) throw error;
+  return { maxEdge: s.max_edge, quality: Number(s.quality), keepOriginals: s.keep_originals };
+}
