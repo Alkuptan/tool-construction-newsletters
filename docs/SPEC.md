@@ -183,7 +183,10 @@ Full text: `Kickoff pack/KICKOFF-BRIEF.md` §6. The firm points:
   can swap in server conversion later.
 - **M4 Photos** — per-unit picking, or bulk: choose the photographer's whole
   folder (Edge/Chrome), the tool matches folders to units and the user
-  confirms; subfolders are opened only when needed. Default kept size up to
+  confirms; subfolders are opened only when needed. One folder or photo can
+  belong to several units: a name ending in letters joined by `-`, `&`, `,`
+  or `+` names each of them (`NB-064A-B` → NB-064A and NB-064B; owner's rule,
+  2026-12-14), and the photo is shown for every unit the Excel has. Default kept size up to
   4000 px long edge at JPEG 0.92; admin can choose "keep originals". EXIF
   orientation and camera date are read. Resumable uploads, 3 at a time, with
   progress and retry; only kept photos are uploaded. Storage sits behind one

@@ -211,7 +211,7 @@
    Runs in Microsoft Edge / Google Chrome (File System Access API).
    ===================================================================== */
 
-const VERSION = '1.0';
+const VERSION = '1.0.1';
 const FALLBACK_CONFIG = { version: 1, defaultTemplate: 'Default template.pptx', projects: [] };
 const IMG_EXT = /\.(jpe?g|png|webp)$/i;
 const SKIP_EXT = /\.(heic|heif|cr2|cr3|nef|arw|dng|raw|tif|tiff)$/i;
@@ -659,21 +659,31 @@ function rebuild() {
   }
   const loose = new Map(); for (const u of state.units.values()) loose.set(u.loose, loose.has(u.loose) ? null : u.key);
   const match = name => { const k = ukey(name); if (state.units.has(k)) return k; const l = loose.get(ukeyLoose(name)); return l || null; };
+  // One photo for several units: "NB-064A-B" (also "NB-064A&B", "NB-064 A,B", "NB-064A-B-C")
+  // means NB-064A and NB-064B. Units the Excel does not have are skipped.
+  const matchMany = name => {
+    const one = match(name); if (one) return [one];
+    const m = /^(.*?\d)[\s_.-]*([a-z])((?:\s*[-&,+_]\s*[a-z])+)$/i.exec(String(name ?? '').trim());
+    if (!m) return [];
+    const letters = [m[2], ...m[3].match(/[a-z]/gi)];
+    return [...new Set(letters.map(l => match(m[1] + l)).filter(Boolean))];
+  };
 
   // attach photos
   for (const g of state.groups.values()) {
-    g.unitKey = null; g.auto = false; g.fileMatches = 0;
+    g.unitKey = null; g.unitKeys = []; g.auto = false; g.fileMatches = 0;
     const manual = state.assign[g.dir];
-    if (manual && state.units.has(manual)) { g.unitKey = manual; }
+    if (manual && state.units.has(manual)) { g.unitKeys = [manual]; }
     else {
       const segs = g.dir.split('/').filter(Boolean);
-      for (let i = segs.length - 1; i >= 0 && !g.unitKey; i--) { const k = match(segs[i]); if (k) { g.unitKey = k; g.auto = true; } }
+      for (let i = segs.length - 1; i >= 0 && !g.unitKeys.length; i--) { const ks = matchMany(segs[i]); if (ks.length) { g.unitKeys = ks; g.auto = true; } }
     }
-    if (g.unitKey) { state.units.get(g.unitKey).photos.push(...g.photos); continue; }
+    g.unitKey = g.unitKeys[0] || null;
+    if (g.unitKey) { for (const k of g.unitKeys) state.units.get(k).photos.push(...g.photos); continue; }
     // flat folders: try file-name prefixes like "GV-63_1.jpg" (output of the old renamer)
     for (const ph of g.photos) {
       const stem = ph.name.replace(/\.[^.]+$/, '').replace(/[\s_-]*\(?\d{1,3}\)?$/, '');
-      const k = match(stem); if (k) { state.units.get(k).photos.push(ph); g.fileMatches++; }
+      const ks = matchMany(stem); for (const k of ks) state.units.get(k).photos.push(ph); if (ks.length) g.fileMatches++;
     }
   }
   for (const u of state.units.values()) {
@@ -770,7 +780,7 @@ function renderFolders() {
       for (const u of unitKeys) { const d = levenshtein(last, u.loose); if (d < bd) { bd = d; best = u; } }
       if (best && bd <= Math.max(2, Math.round(last.length * 0.34))) sugg = `<button class="small" data-assign="${esc(g.dir)}" data-unit="${esc(best.key)}">Use ${esc(best.code)}?</button>`;
     }
-    const st = g.unitKey ? `<span class="badge b-ok">${esc(state.units.get(g.unitKey).code)}</span>${g.auto ? '' : ' <span class="small muted">(manual)</span>'}`
+    const st = g.unitKey ? `<span class="badge b-ok">${g.unitKeys.map(k => esc(state.units.get(k).code)).join(' + ')}</span>${g.auto ? '' : ' <span class="small muted">(manual)</span>'}`
       : g.fileMatches ? `<span class="badge b-warn">${g.fileMatches} of ${g.photos.length} by file name</span>` : '<span class="badge b-bad">not matched</span>';
     return `<tr><td><img class="thumb" data-path="${esc(g.photos[0].path)}"></td>
       <td>${esc(g.dir || '(top folder)')}</td><td class="num">${g.photos.length}</td><td>${st}</td>
