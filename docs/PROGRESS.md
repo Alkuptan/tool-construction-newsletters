@@ -114,4 +114,18 @@ Plan: `docs/plans/003-convert-approve-send.md`. Migration 0009.
   converted files, approve → draft → sent, admin-only re-open, clients sheet,
   viewer limits, email wording).
 
-Next: archive step for the end of a cycle (trims storage), then hand-over items.
+## 2026-12-14 — Archiving a closed cycle
+
+Plan: `docs/plans/004-archive.md`. Migration 0010.
+
+- **Import → Cycles** (admin): a closed cycle has **Archive…**. The dialog
+  shows what goes (photos not chosen for any frame, the PowerPoint of every
+  converted newsletter, with sizes) and what stays (chosen photos, PDFs and
+  JPEGs, PowerPoints never converted, units, clients and Excel data).
+- Archiving runs in rounds of 100 files with a running count; if it stops it
+  continues where it left off. An archived cycle cannot be re-opened.
+- Checked: 113 unit tests, 23 database role checks, 23 screen tests (2 new:
+  close and archive, client relations has no Import screen); files on disk
+  checked after archiving.
+
+Next: browsing a past cycle's units and files; hand-over items.

@@ -1,5 +1,5 @@
 // Import (admin): upload the quarter's Excel → preview → apply; and the
-// cycles, with close / re-open.
+// cycles, with close / re-open / archive.
 import Link from "@/components/link";
 import { requireRolePage } from "@/lib/supabase/dal";
 import { PageHeader } from "@/components/shell/page-header";
@@ -9,6 +9,7 @@ import { formatDayTime } from "@/lib/format";
 import { listCycles, listImports } from "@/features/cycles/queries";
 import { ExcelUpload } from "@/features/cycles/components/excel-upload";
 import { CycleStateButton } from "@/features/cycles/components/import-buttons";
+import { ArchiveCycleButton } from "@/features/cycles/components/archive-cycle";
 
 const STATUS: Record<string, string> = {
   staged: "Waiting",
@@ -44,7 +45,10 @@ export default async function ImportPage() {
       <Card>
         <CardHeader>
           <CardTitle>Cycles</CardTitle>
-          <CardDescription>Only one cycle is open at a time.</CardDescription>
+          <CardDescription>
+            Only one cycle is open at a time. Archiving a closed cycle removes the photos not chosen
+            and the converted PowerPoints, to free storage.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {cycles.length === 0 ? (
@@ -52,7 +56,7 @@ export default async function ImportPage() {
               No cycle yet: applying an import opens one.
             </p>
           ) : (
-            <ul className="divide-y">
+            <ul className="divide-y" data-testid="cycles">
               {cycles.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
                   <span className="w-24 font-medium">{c.periodLabel}</span>
@@ -66,6 +70,13 @@ export default async function ImportPage() {
                   </span>
                   {c.state !== "archived" ? (
                     <CycleStateButton cycleId={c.id} state={c.state} label={c.periodLabel} />
+                  ) : (
+                    <span className="text-muted-foreground">
+                      archived {formatDayTime(c.archivedAt)}
+                    </span>
+                  )}
+                  {c.state === "closed" ? (
+                    <ArchiveCycleButton cycleId={c.id} label={c.periodLabel} />
                   ) : null}
                 </li>
               ))}

@@ -3,6 +3,7 @@ import { buildEml } from "@/lib/newsletter/eml";
 import { buildDraft, greetingName } from "@/lib/newsletter/draft";
 import { convertedStem, groupConverted } from "@/lib/import/converted-match";
 import { readClientsSheet } from "@/lib/import/clients-sheet";
+import { archiveSummaryLines } from "@/features/cycles/archive";
 
 describe("Outlook draft wording", () => {
   const base = {
@@ -111,5 +112,31 @@ describe("clients sheet", () => {
   });
   it("says so when no sheet has the right columns", () => {
     expect(readClientsSheet([{ name: "x", rows: [["a", "b"]] }]).problems).toHaveLength(1);
+  });
+});
+
+describe("archive dialog wording", () => {
+  it("lists what goes and what stays", () => {
+    const lines = archiveSummaryLines({
+      photosRemove: 3,
+      photosRemoveBytes: 3 * 1024 * 1024,
+      photosKeep: 1,
+      pptxRemove: 1,
+      pptxRemoveBytes: 2048,
+      pptxKeep: 2,
+    });
+    expect(lines.removed[0]).toMatch(/^3 photos not chosen for any frame \(3(\.0)? MB\)$/);
+    expect(lines.removed[1]).toMatch(/^1 PowerPoint file of converted newsletters/);
+    expect(lines.kept).toContain("1 chosen photo");
+    expect(lines.kept).toContain("2 PowerPoint files of newsletters never converted");
+    const none = archiveSummaryLines({
+      photosRemove: 0,
+      photosRemoveBytes: 0,
+      photosKeep: 0,
+      pptxRemove: 0,
+      pptxRemoveBytes: 0,
+      pptxKeep: 0,
+    });
+    expect(none.removed).toEqual([]);
   });
 });

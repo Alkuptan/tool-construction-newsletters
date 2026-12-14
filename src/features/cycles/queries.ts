@@ -9,12 +9,13 @@ export type CycleRow = {
   state: Enums<"cycle_state">;
   createdAt: string;
   closedAt: string | null;
+  archivedAt: string | null;
   importFileName: string | null;
   importAppliedAt: string | null;
 };
 
 const CYCLE_SELECT =
-  "id, period_label, state, created_at, closed_at, import:imports!cycles_import_fkey(file_name, applied_at)";
+  "id, period_label, state, created_at, closed_at, archived_at, import:imports!cycles_import_fkey(file_name, applied_at)";
 
 type RawCycle = {
   id: string;
@@ -22,6 +23,7 @@ type RawCycle = {
   state: Enums<"cycle_state">;
   created_at: string;
   closed_at: string | null;
+  archived_at: string | null;
   import: { file_name: string; applied_at: string | null } | null;
 };
 
@@ -32,6 +34,7 @@ function toCycle(c: RawCycle): CycleRow {
     state: c.state,
     createdAt: c.created_at,
     closedAt: c.closed_at,
+    archivedAt: c.archived_at,
     importFileName: c.import?.file_name ?? null,
     importAppliedAt: c.import?.applied_at ?? null,
   };
