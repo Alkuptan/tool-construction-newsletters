@@ -6,6 +6,7 @@ import { canManageProjects } from "@/features/projects/permissions";
 import { canWriteTemplates } from "@/features/templates/permissions";
 import { canManageCycles, canSeeCycleData, canSeeStorage } from "@/features/cycles/permissions";
 import { canManageToolSettings } from "@/features/settings/permissions";
+import { canWorkCycle } from "@/features/units/permissions";
 import { navItemsFor } from "@/components/shell/nav-config";
 import type { AppRole } from "@/lib/roles";
 
@@ -41,6 +42,16 @@ describe("unit data: everyone except the designer sees it", () => {
   it("designer CANNOT see units", () => expect(canSeeCycleData(designer)).toBe(false));
 });
 
+describe("photos and generating: admin and client relations", () => {
+  it("client relations CAN upload photos, choose slots and generate", () =>
+    expect(canWorkCycle(relations)).toBe(true));
+  it("admin CAN", () => expect(canWorkCycle(admin)).toBe(true));
+  it("viewer CANNOT (looks and downloads only)", () => expect(canWorkCycle(viewer)).toBe(false));
+  it("designer CANNOT", () => expect(canWorkCycle(designer)).toBe(false));
+  it("a deactivated client relations user CANNOT", () =>
+    expect(canWorkCycle(as("client_relations", false))).toBe(false));
+});
+
 describe("projects and settings: admin only", () => {
   it("admin CAN edit projects and settings", () => {
     expect(canManageProjects(admin)).toBe(true);
@@ -59,6 +70,8 @@ describe("menu", () => {
   it("admin sees every screen", () =>
     expect(labels("admin")).toEqual([
       "Home",
+      "Units",
+      "Photos",
       "Templates",
       "Projects",
       "Import",
@@ -67,8 +80,14 @@ describe("menu", () => {
     ]));
   it("designer sees Templates, not Home or Import", () =>
     expect(labels("designer")).toEqual(["Templates", "Settings"]));
-  it("client relations and viewer see Home and Templates, no admin screens", () => {
-    expect(labels("client_relations")).toEqual(["Home", "Templates", "Settings"]);
-    expect(labels("member")).toEqual(["Home", "Templates", "Settings"]);
+  it("client relations see Units and Photos; viewers Units only; no admin screens", () => {
+    expect(labels("client_relations")).toEqual([
+      "Home",
+      "Units",
+      "Photos",
+      "Templates",
+      "Settings",
+    ]);
+    expect(labels("member")).toEqual(["Home", "Units", "Templates", "Settings"]);
   });
 });

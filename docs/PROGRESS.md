@@ -58,3 +58,35 @@ batch 2 — units list and unit page, photo intake, generating newsletters.
   created (the owner's work account).
 - Review fixes merged with batch one: late project names kept on Apply,
   repeated Per Project rows, re-inviting an existing account.
+
+## 2026-12-14 — Batch two: units, photos, generating
+
+Plan: `docs/plans/002-photos-and-generating.md`. Migration 0008 (photos, unit
+photos with Image N slots, newsletters; private `photos` and `newsletters`
+buckets).
+
+- **Units** (admin, client relations, viewer): every unit of the open cycle
+  with its photos, frames filled (e.g. 2/2), stage (Waiting for photos /
+  Ready / Generated / out of date / No template / Not this quarter) and
+  problems; search and filters; select many → Generate or Download PPTX (ZIP).
+- **Unit page:** the Excel data, the photos with Image 1 / Image 2 buttons
+  (clicking a frame another photo holds swaps them), take a photo off, add
+  photos, generate and download the newsletter, and which fields came out empty.
+- **Photos** (admin, client relations): choose the photographer's folder;
+  folders and photo names are matched to units (`GV63` = `GV-63`;
+  `NB-064A-B` → NB-064A and NB-064B); the Units check lists (Excel units with
+  no photos, photo names in no unit) can be downloaded; uploads run 3 at a
+  time, shrunk to the admin's size and quality, with progress and retry, and a
+  folder chosen again skips what is already uploaded. Image 1 / 2 are filled
+  from the first photos by name until someone chooses.
+- **Generating** runs in the browser with the v1.0 merge engine
+  (`src/lib/merge/fill.ts`): fields filled even when PowerPoint split them,
+  photos centre-cropped to each frame at 300 dpi, nothing else in the file
+  changed. A newsletter goes out of date when the unit's data, its photos or
+  the template version change.
+- Checked: 101 unit tests, 18 database role checks, 15 screen tests (6 new:
+  folder upload with shared photos and the check lists, slots, generate,
+  download one and a ZIP, viewer limits). All 15 reference templates filled
+  and opened with a PowerPoint reader; one rendered to check the photos.
+
+Next: batch 3 — converted PDF/JPEG, approval, clients, Outlook drafts.

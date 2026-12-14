@@ -1,5 +1,7 @@
 import {
   FileSpreadsheet,
+  Building2,
+  Camera,
   FolderKanban,
   Home,
   Presentation,
@@ -29,6 +31,13 @@ export type NavItem = {
 // Desktop sidebar and mobile bottom bar both render from this single list.
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home", icon: Home, roles: ["admin", "client_relations", "member"] },
+  {
+    href: "/units",
+    label: "Units",
+    icon: Building2,
+    roles: ["admin", "client_relations", "member"],
+  },
+  { href: "/photos", label: "Photos", icon: Camera, roles: ["admin", "client_relations"] },
   { href: "/templates", label: "Templates", icon: Presentation },
   { href: "/projects", label: "Projects", icon: FolderKanban, roles: ["admin"] },
   { href: "/import", label: "Import", icon: FileSpreadsheet, roles: ["admin"] },

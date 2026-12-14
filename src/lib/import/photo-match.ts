@@ -1,0 +1,162 @@
+// Photo folders and file names → the cycle's units (M4), as Newsletter Studio
+// v1.0 matched them (`match`, `matchMany`, `checkLists`). Pure TypeScript.
+//
+// - A folder named like a unit (any level, deepest first) gives all its
+//   photos to that unit. Loose: `GV63` = `GV-63`.
+// - A shared name — `NB-064A-B`, `NB-064A&B`, `NB-064 A,B`, `NB-064A-B-C` —
+//   gives the photos to each of those units (owner's rule, 2026-12-14).
+// - In a folder that matches nothing, each photo's own name is tried
+//   (`GV-63_1.jpg`, `GV-63 (2).jpg`).
+import { naturalCompare, unitKey, unitKeyLoose } from "@/lib/merge";
+
+export type MatchUnit = { id: string; unit_code: string; project: string };
+
+export type PhotoFile = {
+  /** path inside the chosen folder, e.g. "Q3/NB-064A-B/IMG_1.jpg" */
+  path: string;
+};
+
+export type FolderMatch<F extends PhotoFile> = {
+  /** the folder's path ("" = the top folder) */
+  dir: string;
+  files: F[];
+  /** units every photo of the folder goes to (empty: matched by file name, or not at all) */
+  unitIds: string[];
+  /** per photo, the units it goes to (folder match, else its own name) */
+  byFile: Map<F, string[]>;
+  /** photos that matched nothing */
+  looseFiles: F[];
+};
+
+export type CheckLists = {
+  /** units of the Excel with no photo */
+  noPhotos: MatchUnit[];
+  /** folder / photo names that match no unit of the Excel */
+  notInExcel: { name: string; photos: number; where: string }[];
+};
+
+export function makeMatcher(units: MatchUnit[]) {
+  const byKey = new Map<string, string>();
+  const byLoose = new Map<string, string | null>();
+  for (const u of units) {
+    const k = unitKey(u.unit_code);
+    if (!k || byKey.has(k)) continue;
+    byKey.set(k, u.id);
+    const l = unitKeyLoose(u.unit_code);
+    byLoose.set(l, byLoose.has(l) ? null : u.id);
+  }
+  const one = (name: string): string | null =>
+    byKey.get(unitKey(name)) ?? byLoose.get(unitKeyLoose(name)) ?? null;
+
+  /** The units a folder or photo name stands for (none, one, or several). */
+  function matchMany(name: string): string[] {
+    const single = one(name);
+    if (single) return [single];
+    const m = /^(.*?\d)[\s_.-]*([a-z])((?:\s*[-&,+_]\s*[a-z])+)$/i.exec(String(name ?? "").trim());
+    if (!m) return [];
+    const letters = [m[2]!, ...(m[3]!.match(/[a-z]/gi) ?? [])];
+    return [...new Set(letters.map((l) => one(m[1]! + l)).filter((x): x is string => !!x))];
+  }
+  return { matchMany };
+}
+
+/** A photo name without extension and "_1" / " (2)" counters. */
+export function photoStem(fileName: string): string {
+  const base = fileName.split("/").pop() ?? fileName;
+  return base.replace(/\.[^.]+$/, "").replace(/[\s_-]*\(?\d{1,3}\)?$/, "") || base;
+}
+
+export function dirOf(path: string): string {
+  const i = path.lastIndexOf("/");
+  return i < 0 ? "" : path.slice(0, i);
+}
+
+/**
+ * Group the chosen photos by folder and match each folder (or photo) to
+ * units. `manual` maps a folder path to the unit chosen by hand.
+ */
+export function matchFolders<F extends PhotoFile>(
+  units: MatchUnit[],
+  files: F[],
+  manual: Record<string, string> = {},
+): FolderMatch<F>[] {
+  const { matchMany } = makeMatcher(units);
+  const known = new Set(units.map((u) => u.id));
+  const groups = new Map<string, F[]>();
+  for (const f of files) {
+    const d = dirOf(f.path);
+    const list = groups.get(d) ?? [];
+    list.push(f);
+    groups.set(d, list);
+  }
+  const out: FolderMatch<F>[] = [];
+  for (const dir of [...groups.keys()].sort(naturalCompare)) {
+    const list = groups.get(dir)!.sort((a, b) => naturalCompare(a.path, b.path));
+    const g: FolderMatch<F> = { dir, files: list, unitIds: [], byFile: new Map(), looseFiles: [] };
+    const chosen = manual[dir];
+    if (chosen && known.has(chosen)) {
+      g.unitIds = [chosen];
+    } else {
+      const segs = dir.split("/").filter(Boolean);
+      for (let i = segs.length - 1; i >= 0 && !g.unitIds.length; i--)
+        g.unitIds = matchMany(segs[i]!);
+    }
+    for (const f of list) {
+      const ids = g.unitIds.length ? g.unitIds : matchMany(photoStem(f.path));
+      g.byFile.set(f, ids);
+      if (!ids.length) g.looseFiles.push(f);
+    }
+    out.push(g);
+  }
+  return out;
+}
+
+/**
+ * The two "Units check" lists. `alreadyHasPhotos` = units that got photos in
+ * an earlier upload, so they are not listed as missing.
+ */
+export function checkLists<F extends PhotoFile>(
+  units: MatchUnit[],
+  folders: FolderMatch<F>[],
+  alreadyHasPhotos: Set<string> = new Set(),
+): CheckLists {
+  const got = new Set(alreadyHasPhotos);
+  for (const g of folders) for (const ids of g.byFile.values()) for (const id of ids) got.add(id);
+  const noPhotos = units
+    .filter((u) => !got.has(u.id))
+    .sort(
+      (a, b) => naturalCompare(a.project, b.project) || naturalCompare(a.unit_code, b.unit_code),
+    );
+  const notInExcel: CheckLists["notInExcel"] = [];
+  for (const g of folders) {
+    const where = g.dir || "(top folder)";
+    if (g.unitIds.length || !g.looseFiles.length) continue;
+    if (g.looseFiles.length === g.files.length) {
+      notInExcel.push({
+        name: g.dir.split("/").filter(Boolean).pop() || "(top folder)",
+        photos: g.files.length,
+        where,
+      });
+      continue;
+    }
+    // a flat folder named by photo: list each photo name that matched nothing
+    const byStem = new Map<string, number>();
+    for (const f of g.looseFiles) {
+      const s = photoStem(f.path);
+      byStem.set(s, (byStem.get(s) ?? 0) + 1);
+    }
+    for (const [name, photos] of byStem) notInExcel.push({ name, photos, where });
+  }
+  return { noPhotos, notInExcel };
+}
+
+/** The check lists as a CSV that Excel opens with Arabic/accents intact. */
+export function checkListsCsv(lists: CheckLists): string {
+  const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows: unknown[][] = [["List", "Unit / name", "Project", "Photos", "Folder"]];
+  for (const u of lists.noPhotos)
+    rows.push(["In the Excel, no photos", u.unit_code, u.project, 0, ""]);
+  for (const r of lists.notInExcel)
+    rows.push(["In the photos, not in the Excel", r.name, "", r.photos, r.where]);
+  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
+}

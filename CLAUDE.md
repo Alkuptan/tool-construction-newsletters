@@ -24,9 +24,11 @@ Batch one is LIVE (2026-12-14) at
 https://tool-construction-newsletters.mohamedalkuptan.workers.dev — Supabase
 project `mbgnjdtcylodzadrufvu` (org "My Self", eu-central-1), Cloudflare
 Worker deployed by Cloudflare Workers Builds from `main` (DECISIONS 0015).
-Next: batch 2 — units list, unit page, photo intake (incl. shared photos like
-`NB-064A-B` and the "Units check" lists), generating newsletters
-(`src/lib/merge` fill-in part).
+Batch two (units list, unit page, photo intake, generating) is built — plan
+`docs/plans/002-photos-and-generating.md`. Migration 0008 must be applied to
+the cloud database BEFORE its PR is merged (Workers Builds does not run
+migrations; DECISIONS 0015).
+Next: batch 3 — converted PDF/JPEG, approval, clients, Outlook drafts.
 Extra checks beyond `pnpm verify`: `pnpm test:rls` (role matrix in the
 database) and `pnpm e2e` (screens as each role) — both need the local database.
 
