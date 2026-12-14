@@ -186,7 +186,10 @@ Full text: `Kickoff pack/KICKOFF-BRIEF.md` §6. The firm points:
   confirms; subfolders are opened only when needed. One folder or photo can
   belong to several units: a name ending in letters joined by `-`, `&`, `,`
   or `+` names each of them (`NB-064A-B` → NB-064A and NB-064B; owner's rule,
-  2026-12-14), and the photo is shown for every unit the Excel has. Default kept size up to
+  2026-12-14), and the photo is shown for every unit the Excel has. Photo
+  intake always lists, by name, the Excel units with no photos and the photo
+  folders / names that match no Excel unit, and both lists can be downloaded
+  (owner's request, 2026-12-14). Default kept size up to
   4000 px long edge at JPEG 0.92; admin can choose "keep originals". EXIF
   orientation and camera date are read. Resumable uploads, 3 at a time, with
   progress and retry; only kept photos are uploaded. Storage sits behind one
