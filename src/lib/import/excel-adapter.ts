@@ -4,7 +4,7 @@
 // feed (iGouna/ERP) can replace this file later: anything that produces
 // `AdapterResult` works, and the screens and tables stay as they are.
 // Ported from Newsletter Studio v1.0 `analyseWorkbook`. Pure TypeScript.
-import { formatDate, formatPercent, toFraction, unitKey } from "@/lib/merge/text";
+import { formatDate, formatPercent, nameKey, toFraction, unitKey } from "@/lib/merge/text";
 import { readXlsx, type Cell, type Sheet } from "./xlsx";
 
 /** One unit of the quarter, as the import stores it. */
@@ -206,10 +206,34 @@ export function analyseSheets(sheets: Sheet[], fileName = ""): AdapterResult {
     }
   }
 
+  // One "Per Project" row per project (names compared as the database does,
+  // name_key): a repeated row would make applying the import fail. The first
+  // row is kept and the repeats are named in a warning.
+  const figureByKey = new Map<string, ProjectFigureInput>();
+  const repeatedFigures: string[] = [];
+  for (const f of figures) {
+    const key = nameKey(f.projectName);
+    if (figureByKey.has(key)) {
+      repeatedFigures.push(f.projectName);
+      continue;
+    }
+    figureByKey.set(key, f);
+  }
+  if (repeatedFigures.length) {
+    const names = [...new Set(repeatedFigures)];
+    const shown = names.slice(0, 10).join(", ") + (names.length > 10 ? ", …" : "");
+    warnings.push(
+      `The Per Project sheet lists ${names.length === 1 ? "a project" : "projects"} more than once: ${shown}. The first row is used.`.slice(
+        0,
+        500,
+      ),
+    );
+  }
+
   if (unitSheets.length === 0) {
     warnings.push("No sheet with a “Unit” column was found, so there are no units.");
   }
-  if (figures.length === 0 && unitSheets.length > 0) {
+  if (figureByKey.size === 0 && unitSheets.length > 0) {
     warnings.push(
       "No “Per Project” sheet was found, so project progress and headers will be blank.",
     );
@@ -217,7 +241,7 @@ export function analyseSheets(sheets: Sheet[], fileName = ""): AdapterResult {
 
   return {
     units: [...byKey.values()],
-    figures,
+    figures: [...figureByKey.values()],
     sheets: unitSheets.map((s) => ({ name: s.name, units: s.units.length })),
     duplicates,
     periodGuess: periodFromFileName(fileName),

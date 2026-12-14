@@ -16,7 +16,7 @@ import {
   toResult,
   type Result,
 } from "@/lib/errors";
-import { matchProject, matchProjectByName } from "@/lib/import/project-match";
+import { relinkOpenCycle } from "@/lib/import/relink";
 import { nameKey } from "@/lib/merge/text";
 import { addAliasSchema, projectSchema, updateProjectSchema } from "./schema";
 import { canManageProjects } from "./permissions";
@@ -61,70 +61,6 @@ async function saveAliases(supabase: Supabase, projectId: string, name: string, 
       .insert(added.map((alias) => ({ project_id: projectId, alias })));
     if (insError) throw insError;
   }
-}
-
-/**
- * After names or patterns change: units and project figures of the OPEN
- * cycle that matched no project are matched again, so fixing an alias does
- * not need a new import. Units already matched are left as they are.
- */
-async function relinkOpenCycle(supabase: Supabase): Promise<number> {
-  const { data: cycle, error: cycleError } = await supabase
-    .from("cycles")
-    .select("id")
-    .eq("state", "open")
-    .maybeSingle();
-  if (cycleError) throw cycleError;
-  if (!cycle) return 0;
-
-  const { data: projects, error: projError } = await supabase
-    .from("projects")
-    .select("id, name, unit_pattern, project_aliases(alias)");
-  if (projError) throw projError;
-  const matching = projects.map((p) => ({
-    id: p.id,
-    name: p.name,
-    unitPattern: p.unit_pattern,
-    aliases: p.project_aliases.map((a) => a.alias),
-  }));
-
-  const { data: units, error: unitError } = await supabase
-    .from("cycle_units")
-    .select("id, unit_code, project_name")
-    .eq("cycle_id", cycle.id)
-    .is("project_id", null);
-  if (unitError) throw unitError;
-  const byProject = new Map<string, string[]>();
-  for (const u of units) {
-    const id = matchProject(matching, u.project_name, u.unit_code);
-    if (id) byProject.set(id, [...(byProject.get(id) ?? []), u.id]);
-  }
-  let linked = 0;
-  for (const [projectId, ids] of byProject) {
-    const { error } = await supabase
-      .from("cycle_units")
-      .update({ project_id: projectId })
-      .in("id", ids);
-    if (error) throw error;
-    linked += ids.length;
-  }
-
-  const { data: figures, error: figError } = await supabase
-    .from("project_figures")
-    .select("id, project_name")
-    .eq("cycle_id", cycle.id)
-    .is("project_id", null);
-  if (figError) throw figError;
-  for (const f of figures) {
-    const id = matchProjectByName(matching, f.project_name);
-    if (!id) continue;
-    const { error } = await supabase
-      .from("project_figures")
-      .update({ project_id: id })
-      .eq("id", f.id);
-    if (error) throw error;
-  }
-  return linked;
 }
 
 export async function createProject(input: unknown): Promise<Result<{ id: string }>> {

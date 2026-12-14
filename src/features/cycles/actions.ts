@@ -17,6 +17,7 @@ import {
 } from "@/lib/errors";
 import { log } from "@/lib/log";
 import { matchProject, matchProjectByName } from "@/lib/import/project-match";
+import { relinkOpenCycle } from "@/lib/import/relink";
 import { nameKey } from "@/lib/merge/text";
 import type { Json } from "@/lib/supabase/database.types";
 import { cycleIdSchema, importIdSchema, stageImportSchema } from "./schema";
@@ -64,7 +65,9 @@ export async function stageImport(input: unknown): Promise<Result<{ id: string }
 
     const { data: projects, error: pError } = await supabase
       .from("projects")
-      .select("id, name, unit_pattern, project_aliases(alias)");
+      .select("id, name, unit_pattern, project_aliases(alias)")
+      .order("sort_order")
+      .order("name");
     if (pError) throw pError;
     const matching = projects.map((p) => ({
       id: p.id,
@@ -193,8 +196,16 @@ export async function applyImport(input: unknown): Promise<Result<{ cycleId: str
       p_import_id: parsed.data.importId,
     });
     if (error) throw ruleMessage(error) ?? error;
+    // The import's projects were matched when it was uploaded: match the
+    // units that still have none with today's names (one added since then).
+    const linked = await relinkOpenCycle(supabase);
 
-    log.info("Import applied", { importId: parsed.data.importId, cycleId: data, by: user.id });
+    log.info("Import applied", {
+      importId: parsed.data.importId,
+      cycleId: data,
+      relinked: linked,
+      by: user.id,
+    });
     revalidateAll();
     return toResult({ cycleId: data });
   } catch (err) {

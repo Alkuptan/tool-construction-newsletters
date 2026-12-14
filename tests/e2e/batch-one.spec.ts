@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { strToU8, unzipSync, zipSync } from "fflate";
 import { test, expect, type Page } from "@playwright/test";
-import { fakeQuarterWorkbook } from "../helpers/make-xlsx";
+import { fakeQuarterWorkbook, makeXlsx } from "../helpers/make-xlsx";
 
 /**
  * Batch one, as each of the four people (docs/SPEC.md role matrix).
@@ -22,6 +22,9 @@ const nav = (page: Page) => page.getByRole("complementary").getByRole("navigatio
 
 test.describe.configure({ mode: "serial" });
 
+/** The cycle the first test opens; the last test re-imports into it. */
+let period = "";
+
 test("admin imports the quarter's Excel, previews it, applies it and sees it on Home", async ({
   page,
 }) => {
@@ -36,7 +39,7 @@ test("admin imports the quarter's Excel, previews it, applies it and sees it on 
     await expect(page.getByRole("button", { name: "Close cycle" })).toHaveCount(0);
   }
 
-  const period = `E2E-${Date.now().toString(36)}`;
+  period = `E2E-${Date.now().toString(36)}`;
   await page.getByTestId("excel-file").setInputFiles({
     name: "Units for Photography Q3 2026.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -128,4 +131,53 @@ test("viewer reads Home and Templates, changes nothing", async ({ page }) => {
   await expect(page.getByText("Tool settings")).toHaveCount(0);
   await page.goto("/import");
   await expect(page).toHaveURL(/\/$/);
+});
+
+// Runs last: it replaces the cycle's units with one new unit.
+test("a project name added between upload and Apply is used when applying", async ({ page }) => {
+  test.skip(!period, "needs the cycle opened by the first test");
+  const id = Date.now().toString(36);
+  const newName = `Island Annex ${id}`;
+  await login(page, "admin@dev.local");
+  page.on("dialog", (d) => void d.accept());
+
+  await page.goto("/import");
+  await page.getByTestId("excel-file").setInputFiles({
+    name: "late name.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(
+      makeXlsx([
+        {
+          name: "Per Unit",
+          rows: [
+            ["Project", "Unit"],
+            [newName, `ZZ-${id}`],
+          ],
+        },
+      ]),
+    ),
+  });
+  await page.getByLabel(/period/i).fill(period);
+  await page.getByRole("button", { name: "Check the changes" }).click();
+  await page.waitForURL(/\/import\/[0-9a-f-]{36}$/);
+  const preview = page.url();
+  await expect(page.getByText(`“${newName}”`)).toBeVisible();
+
+  // Before applying, the admin adds the Excel's name to Art Island.
+  await page.goto("/projects");
+  await page.getByRole("button", { name: "Edit Art Island" }).click();
+  const aliases = page.getByLabel("Other names (one per line)");
+  const current = await aliases.inputValue();
+  await aliases.fill(current ? `${current}\n${newName}` : newName);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.goto(preview);
+  await page.getByRole("button", { name: "Apply" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+
+  // Applying matched the unit with the name added after the upload.
+  await page.goto("/projects");
+  await expect(page.getByTestId("unmatched-names").getByText(newName)).toHaveCount(0);
+  await expect(page.getByText(newName).first()).toBeVisible(); // listed as an Art Island name
 });

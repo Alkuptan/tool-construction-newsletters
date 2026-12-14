@@ -56,8 +56,8 @@ async function oneTimeLink(
   email: string,
   fullName?: string,
 ): Promise<{ link: string; userId: string | null; type: "invite" | "recovery" }> {
-  let kind = type;
-  let { data, error } =
+  const kind = type;
+  const { data, error } =
     kind === "invite"
       ? await adminClient.auth.admin.generateLink({
           type: "invite",
@@ -65,9 +65,14 @@ async function oneTimeLink(
           options: { data: { full_name: fullName } },
         })
       : await adminClient.auth.admin.generateLink({ type: "recovery", email });
+  // Inviting someone who already has an account would give them a link but
+  // not the role chosen in the dialog: say so instead (the Users table has
+  // the role picker and "New sign-in link" for that person).
   if (error && error.code === "email_exists") {
-    kind = "recovery";
-    ({ data, error } = await adminClient.auth.admin.generateLink({ type: "recovery", email }));
+    throw new ValidationError(
+      null,
+      "This person already has an account. Change their role in the table below, or use “New sign-in link” to send them a fresh link.",
+    );
   }
   if (error) throw error;
   const token = data.properties?.hashed_token;
@@ -108,7 +113,8 @@ export async function inviteUser(input: InviteUserInput): Promise<Result<{ link:
       parsed.data.fullName,
     );
 
-    if (parsed.data.role !== "member" && invited.type === "invite" && invited.userId) {
+    if (parsed.data.role !== "member") {
+      if (!invited.userId) throw new Error("The invited user was not returned.");
       // Fails safe: if this update errored the user would remain a 'member',
       // never over-privileged.
       const { error: roleErr } = await adminClient

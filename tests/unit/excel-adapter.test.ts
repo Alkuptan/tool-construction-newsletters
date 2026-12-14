@@ -95,4 +95,28 @@ describe("Excel adapter", () => {
     const file = makeXlsx([{ name: "Notes", rows: [["Hello"], ["World"]] }]);
     expect(readUnitsWorkbook(file).warnings.join(" ")).toMatch(/Unit/);
   });
+
+  it("uses a project's first Per Project row when the sheet repeats it, and warns", () => {
+    const file = makeXlsx([
+      {
+        name: "Per Unit",
+        rows: [
+          ["Project", "Unit"],
+          ["North Bay", "NB1-1"],
+        ],
+      },
+      {
+        name: "Per Project",
+        rows: [
+          ["Project", "Header", "POC"],
+          ["North Bay 1", "First", 0.5],
+          ["Art Island", "Island", 0.2],
+          ["NorthBay 1", "Second", 0.9],
+        ],
+      },
+    ]);
+    const r = readUnitsWorkbook(file);
+    expect(r.figures.map((f) => f.header)).toEqual(["First", "Island"]);
+    expect(r.warnings.join(" ")).toMatch(/more than once: NorthBay 1/);
+  });
 });
