@@ -264,6 +264,19 @@ describe("admin", () => {
     expect((await admin.rpc("storage_usage")).error).toBeNull();
   });
 
+  it("only the admin can see what archiving a cycle would remove", async () => {
+    const { data: c } = await admin.from("cycles").select("id").limit(1).single();
+    const args = { p_cycle_id: c!.id };
+    expect((await admin.rpc("cycle_archive_summary", args)).error).toBeNull();
+    expect((await admin.rpc("cycle_archive_batch", { ...args, p_limit: 5 })).error).toBeNull();
+    for (const other of [relations, designer, viewer]) {
+      expect((await other.rpc("cycle_archive_summary", args)).error?.code).toBe("42501");
+      expect((await other.rpc("cycle_archive_batch", { ...args, p_limit: 5 })).error?.code).toBe(
+        "42501",
+      );
+    }
+  });
+
   it("only one cycle can be open at a time", async () => {
     const { error } = await admin.from("cycles").insert({ period_label: `SECOND-${stamp}` });
     expect(error?.code).toBe("23505");

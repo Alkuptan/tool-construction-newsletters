@@ -182,6 +182,8 @@ export type Database = {
       };
       cycles: {
         Row: {
+          archived_at: string | null;
+          archived_by: string | null;
           closed_at: string | null;
           created_at: string;
           id: string;
@@ -192,6 +194,8 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          archived_at?: string | null;
+          archived_by?: string | null;
           closed_at?: string | null;
           created_at?: string;
           id?: string;
@@ -202,6 +206,8 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          archived_at?: string | null;
+          archived_by?: string | null;
           closed_at?: string | null;
           created_at?: string;
           id?: string;
@@ -212,6 +218,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "cycles_archived_by_fkey";
+            columns: ["archived_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "cycles_import_fkey";
             columns: ["import_id"];
@@ -349,6 +362,7 @@ export type Database = {
           id: string;
           jpg_path: string | null;
           pdf_path: string | null;
+          pptx_removed_at: string | null;
           sent_at: string | null;
           sent_by: string | null;
           stage: Database["public"]["Enums"]["newsletter_stage"];
@@ -374,6 +388,7 @@ export type Database = {
           id?: string;
           jpg_path?: string | null;
           pdf_path?: string | null;
+          pptx_removed_at?: string | null;
           sent_at?: string | null;
           sent_by?: string | null;
           stage?: Database["public"]["Enums"]["newsletter_stage"];
@@ -399,6 +414,7 @@ export type Database = {
           id?: string;
           jpg_path?: string | null;
           pdf_path?: string | null;
+          pptx_removed_at?: string | null;
           sent_at?: string | null;
           sent_by?: string | null;
           stage?: Database["public"]["Enums"]["newsletter_stage"];
@@ -846,6 +862,25 @@ export type Database = {
         Returns: Database["public"]["Enums"]["app_role"];
       };
       current_excel_headers: { Args: never; Returns: string[] };
+      cycle_archive_batch: {
+        Args: { p_cycle_id: string; p_limit: number };
+        Returns: {
+          id: string;
+          kind: string;
+          path: string;
+        }[];
+      };
+      cycle_archive_summary: {
+        Args: { p_cycle_id: string };
+        Returns: {
+          photos_keep: number;
+          photos_remove: number;
+          photos_remove_bytes: number;
+          pptx_keep: number;
+          pptx_remove: number;
+          pptx_remove_bytes: number;
+        }[];
+      };
       email_settings: {
         Args: never;
         Returns: {

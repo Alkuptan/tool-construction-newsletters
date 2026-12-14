@@ -28,7 +28,8 @@ Batches two (units, photos, generating) and three (converted files,
 approval, clients, Outlook drafts — plan `docs/plans/003-convert-approve-send.md`)
 are built. A new migration must be applied to the cloud database BEFORE its PR
 is merged (Workers Builds does not run migrations; DECISIONS 0015).
-Next: the end-of-cycle archive step.
+Archiving a closed cycle is built (plan `docs/plans/004-archive.md`).
+Next: browsing a past cycle's units and files.
 Extra checks beyond `pnpm verify`: `pnpm test:rls` (role matrix in the
 database) and `pnpm e2e` (screens as each role) — both need the local database.
 
