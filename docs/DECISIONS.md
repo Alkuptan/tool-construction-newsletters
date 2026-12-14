@@ -118,7 +118,7 @@
 ## 0012 — Import rules settled while building
 
 - **What:** (1) A unit on both "Per Unit" and "1Y Delivery" keeps the Per Unit
-  row; the preview lists it (owner's default, spec open question 2).
+  row; the preview lists it (confirmed by the owner, 2026-12-14).
   (2) Only an explicit `No` in the Export column means "Not this quarter"; a
   blank cell is included. (3) Units whose project name matches nothing are
   imported with no project and listed on Home and Projects; adding the name as
@@ -143,3 +143,14 @@
 - **Why:** Brief §6 M7 and §9: the Hub's free-plan and sign-in lessons from day one.
 - **Forecloses:** Nothing. `deploy.yml` still names the Hub's database region
   (eu-central-1) for the pooler; `/go-live` sets it for this project.
+
+## 0014 — The repository stays public
+
+- **What:** The GitHub repository stays public. Real client data (unit owners'
+  names, emails, unit lists from the real Excel) and the owner's work email
+  never go into any file here; seed data uses fake units and `@dev.local`
+  users only. Secrets stay in `.env.local` and Worker secrets.
+- **Why:** The owner's choice (2026-12-14), made after being told what a public
+  repository exposes: anyone can read the code, the docs and the history.
+- **Forecloses:** Keeping business rules or project names private. Moving to a
+  private repository later (e.g. at handover) stays possible.

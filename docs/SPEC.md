@@ -238,10 +238,10 @@ a desktop browser. Phones can view but are not a target.
 3. **Tool name:** "Construction Newsletters". (Owner's choice.)
 
 4. **Approval by the same person who generated:** allowed (small team).
-   (Owner's default, not objected to.)
+   (Confirmed by the owner, 2026-12-14.)
 5. **A unit in both "Per Unit" and "1Y Delivery":** one cycle unit; the
-   import preview flags the duplicate and keeps the "Per Unit" row. (Owner's
-   default, not objected to.)
+   import preview flags the duplicate and keeps the "Per Unit" row. (Confirmed
+   by the owner, 2026-12-14.)
 
 ## Open questions
 
