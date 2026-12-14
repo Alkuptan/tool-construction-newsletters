@@ -8,7 +8,7 @@
  */
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "internal-tool-template",
+  "name": "tool-construction-newsletters",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-07-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -30,7 +30,7 @@
       // Self-reference service binding; the service name must match "name" above.
       // See https://opennext.js.org/cloudflare/caching
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "internal-tool-template"
+      "service": "tool-construction-newsletters"
     }
   ],
   "observability": {
