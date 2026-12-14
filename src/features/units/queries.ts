@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { loadBoard, type BoardUnit } from "./board";
+import { pastStage } from "@/features/cycles/past";
 
 export type { BoardUnit, Stage } from "./board";
 export { STAGE_LABEL } from "./board";
@@ -100,4 +101,53 @@ export async function getUploadSettings(): Promise<IntakeData["settings"]> {
   const { data: s, error } = await supabase.rpc("photo_upload_settings").single();
   if (error) throw error;
   return { maxEdge: s.max_edge, quality: Number(s.quality), keepOriginals: s.keep_originals };
+}
+
+export type PastUnitRow = {
+  id: string;
+  unitCode: string;
+  projectName: string;
+  stageLabel: string;
+  stage: BoardUnit["stage"] | null;
+  sentAt: string | null;
+  pdf: { url: string; fileName: string } | null;
+};
+
+/** A closed or archived cycle's units, read only, with links to their PDFs. */
+export async function getPastUnits(cycle: Cycle): Promise<PastUnitRow[]> {
+  const supabase = await createClient();
+  const board = await loadBoard(supabase, cycle);
+  const pdfPaths = board.flatMap((u) => (u.newsletter?.pdfPath ? [u.newsletter.pdfPath] : []));
+  const urls = new Map<string, string>();
+  for (let i = 0; i < pdfPaths.length; i += 500) {
+    const { data, error } = await supabase.storage
+      .from("newsletters")
+      .createSignedUrls(pdfPaths.slice(i, i + 500), 3600);
+    if (error) throw error;
+    for (const d of data ?? []) if (d.path && d.signedUrl) urls.set(d.path, d.signedUrl);
+  }
+  return board.map((u) => {
+    const s = pastStage(u);
+    const pdfPath = u.newsletter?.pdfPath;
+    const url = pdfPath ? urls.get(pdfPath) : undefined;
+    return {
+      id: u.id,
+      unitCode: u.unitCode,
+      projectName: u.projectName,
+      stage: s.stage,
+      stageLabel: s.label,
+      sentAt: u.newsletter?.sentAt ?? null,
+      pdf: url ? { url, fileName: `${u.unitCode} Newsletter.pdf` } : null,
+    };
+  });
+}
+
+/** A signed link to a newsletter's PowerPoint (past cycles: when it was kept). */
+export async function pptxLink(storagePath: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage
+    .from("newsletters")
+    .createSignedUrl(storagePath, 3600);
+  if (error) return null;
+  return data.signedUrl;
 }

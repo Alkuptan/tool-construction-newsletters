@@ -128,4 +128,15 @@ Plan: `docs/plans/004-archive.md`. Migration 0010.
   close and archive, client relations has no Import screen); files on disk
   checked after archiving.
 
-Next: browsing a past cycle's units and files; hand-over items.
+## 2026-12-14 — Past cycles
+
+Plan: `docs/plans/005-past-cycles.md`. No database change.
+
+- **Past cycles** (admin, client relations, viewer): closed and archived
+  quarters with units / sent / PDF counts. Open one to see its units (search,
+  stage, sent date, PDF), download the PDFs as a ZIP, and open a unit: its
+  JPEG, PDF, dates, chosen photos and Excel data. Read only.
+- Checked: 114 unit tests, 23 database role checks, 24 screen tests (new:
+  viewer looks back at the archived cycle).
+
+Next: hand-over items (see PROJECT.md "Graduation triggers").

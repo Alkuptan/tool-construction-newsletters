@@ -4,6 +4,7 @@ import { buildDraft, greetingName } from "@/lib/newsletter/draft";
 import { convertedStem, groupConverted } from "@/lib/import/converted-match";
 import { readClientsSheet } from "@/lib/import/clients-sheet";
 import { archiveSummaryLines } from "@/features/cycles/archive";
+import { pastStage } from "@/features/cycles/past";
 
 describe("Outlook draft wording", () => {
   const base = {
@@ -138,5 +139,21 @@ describe("archive dialog wording", () => {
       pptxKeep: 0,
     });
     expect(none.removed).toEqual([]);
+  });
+});
+
+describe("past cycles", () => {
+  it("shows the newsletter's last stage, frozen", () => {
+    expect(pastStage({ exportThisQuarter: true, newsletter: { stage: "sent" } })).toEqual({
+      stage: "sent",
+      label: "Sent",
+    });
+    expect(pastStage({ exportThisQuarter: true, newsletter: null })).toEqual({
+      stage: null,
+      label: "No newsletter",
+    });
+    expect(pastStage({ exportThisQuarter: false, newsletter: null }).label).toBe(
+      "Not this quarter",
+    );
   });
 });
