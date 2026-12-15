@@ -50,6 +50,15 @@ describe("photo matching", () => {
     expect(g!.unitIds).toEqual(["z"]);
   });
 
+  it("gives a folder to several units chosen by hand, replacing its own match", () => {
+    const [g] = matchFolders(units, [f("GV63/1.jpg")], { GV63: ["z", "x", "z", "nope"] });
+    expect(g!.unitIds).toEqual(["z", "x"]);
+    expect(g!.byFile.get(g!.files[0]!)).toEqual(["z", "x"]);
+    // an empty choice falls back to the folder's name
+    const [h] = matchFolders(units, [f("GV63/1.jpg")], { GV63: [] });
+    expect(h!.unitIds).toEqual(["g"]);
+  });
+
   it("photoStem strips extension and counters", () => {
     expect(photoStem("a/GV-63_12.jpeg")).toBe("GV-63");
     expect(photoStem("GV-63 (2).JPG")).toBe("GV-63");

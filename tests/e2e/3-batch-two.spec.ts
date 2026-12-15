@@ -119,6 +119,18 @@ test("client relations uploads the photographer's folder; shared photos go to bo
   await page.getByTestId("photo-folder").setInputFiles(root);
   await expect(page.getByTestId("intake-summary")).toContainText("(3 already uploaded)");
   await expect(page.getByTestId("no-photos-title")).toContainText("(1)");
+
+  // a folder can be given to several units by hand (not uploaded here)
+  const mystery = page.getByTestId("folders").getByRole("row").filter({ hasText: "Mystery-9" });
+  await mystery.getByLabel(/^Unit for /).selectOption({ label: `${ONE} — Art Island` });
+  await mystery.getByLabel(/^Unit for /).selectOption({ label: `${NONE} — Art Island` });
+  const chosen = mystery.getByTestId("folder-unit");
+  await expect(chosen).toHaveText([ONE, NONE]);
+  await expect(page.getByTestId("not-in-excel")).not.toContainText("Mystery-9");
+  await mystery.getByRole("button", { name: `Remove ${ONE} from Site visit/Mystery-9` }).click();
+  await expect(chosen).toHaveText([NONE]);
+  await mystery.getByRole("button", { name: "undo" }).click();
+  await expect(chosen).toHaveCount(0);
 });
 
 test("units list shows frames and stages", async ({ page }) => {

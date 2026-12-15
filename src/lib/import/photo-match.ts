@@ -73,12 +73,13 @@ export function dirOf(path: string): string {
 
 /**
  * Group the chosen photos by folder and match each folder (or photo) to
- * units. `manual` maps a folder path to the unit chosen by hand.
+ * units. `manual` maps a folder path to the unit(s) chosen by hand, which
+ * replace what the folder name matched.
  */
 export function matchFolders<F extends PhotoFile>(
   units: MatchUnit[],
   files: F[],
-  manual: Record<string, string> = {},
+  manual: Record<string, string | string[]> = {},
 ): FolderMatch<F>[] {
   const { matchMany } = makeMatcher(units);
   const known = new Set(units.map((u) => u.id));
@@ -93,9 +94,12 @@ export function matchFolders<F extends PhotoFile>(
   for (const dir of [...groups.keys()].sort(naturalCompare)) {
     const list = groups.get(dir)!.sort((a, b) => naturalCompare(a.path, b.path));
     const g: FolderMatch<F> = { dir, files: list, unitIds: [], byFile: new Map(), looseFiles: [] };
-    const chosen = manual[dir];
-    if (chosen && known.has(chosen)) {
-      g.unitIds = [chosen];
+    const picked = manual[dir];
+    const chosen = [...new Set(Array.isArray(picked) ? picked : picked ? [picked] : [])].filter(
+      (id) => known.has(id),
+    );
+    if (chosen.length) {
+      g.unitIds = chosen;
     } else {
       const segs = dir.split("/").filter(Boolean);
       for (let i = segs.length - 1; i >= 0 && !g.unitIds.length; i--)

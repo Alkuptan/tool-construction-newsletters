@@ -12,3 +12,13 @@ folder named for several units (`NB-064A-B`) already does it at upload.
   `unit_photos` already links a photo to many units.
 - Tests: `resolveUnitCodes` unit test; e2e links a photo to a unit with none
   and sees it fill Image 1 there.
+
+## Follow-up (2026-12-15): a folder for several units
+
+Owner's ask: on **Photos → 3. Folders**, choose more than one unit (building)
+for the same folder. Each folder now lists its units as tags (× takes one
+off) with an **Add another unit…** list, also on folders the name matched;
+**undo** goes back to the name's match. Up to 26 units per folder (the upload
+limit per photo). Its photos are uploaded once and used for each unit.
+Tests: `matchFolders` with several hand-chosen units; e2e chooses two units
+for an unknown folder, takes one off, then undo.
