@@ -22,3 +22,15 @@ off) with an **Add another unit…** list, also on folders the name matched;
 limit per photo). Its photos are uploaded once and used for each unit.
 Tests: `matchFolders` with several hand-chosen units; e2e chooses two units
 for an unknown folder, takes one off, then undo.
+
+## Follow-up (2026-12-15): assign from the check lists, with filters
+
+Owner's ask: units in "In the Excel, no photos" could not be assigned from
+that list, and the long unit drop-down was hard to use. Now: each no-photos
+unit has **Give a folder…** (type or pick a folder; the list shows folders
+with no unit first); each unmatched folder in "In the photos, not in the
+Excel" has **Give unit(s)…**; the Folders table's drop-down became a type-to-
+filter box (several codes with commas, Enter or Add). Filters: find in each
+list, project for the no-photos list, and All / No unit yet / With a unit for
+the Folders table. No database change. Tests: e2e types two codes, filters,
+gives a folder from the no-photos list and a unit from the not-in-Excel list.

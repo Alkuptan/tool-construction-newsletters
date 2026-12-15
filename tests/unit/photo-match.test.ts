@@ -81,7 +81,7 @@ describe("units check", () => {
   it("names folders and photos that match no unit", () => {
     expect(lists.notInExcel).toEqual([
       { name: "QQ-9", photos: 1, where: "flat" },
-      { name: "Mystery", photos: 2, where: "Mystery" },
+      { name: "Mystery", photos: 2, where: "Mystery", dir: "Mystery" },
     ]);
   });
   it("downloads as a CSV with a BOM", () => {

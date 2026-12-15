@@ -42,7 +42,13 @@ export type CheckLists = {
   /** units of the Excel with no photo */
   noPhotos: MatchUnit[];
   /** folder / photo names that match no unit of the Excel */
-  notInExcel: { name: string; photos: number; where: string }[];
+  notInExcel: {
+    name: string;
+    photos: number;
+    where: string;
+    /** set when the whole folder matched nothing: units can be chosen for it */
+    dir?: string;
+  }[];
 };
 
 export function makeMatcher(units: MatchUnit[]) {
@@ -186,6 +192,7 @@ export function checkLists<F extends PhotoFile>(
         name: g.dir.split("/").filter(Boolean).pop() || "(top folder)",
         photos: g.files.length,
         where,
+        dir: g.dir,
       });
       continue;
     }

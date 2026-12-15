@@ -195,7 +195,13 @@ Full text: `Kickoff pack/KICKOFF-BRIEF.md` §6. The firm points:
   2026-12-14), and the photo is shown for every unit the Excel has. Photo
   intake always lists, by name, the Excel units with no photos and the photo
   folders / names that match no Excel unit, and both lists can be downloaded
-  (owner's request, 2026-12-14). Default kept size up to
+  (owner's request, 2026-12-14). Everything can be assigned from where it is
+  listed, with filters (owner's request, 2026-12-15): a unit with no photos
+  is given a folder from its row; an unmatched folder is given its unit(s)
+  from its row or from the Folders table, by typing (the list narrows as you
+  type; several codes with commas) or picking. Each list can be searched; the
+  no-photos list by project too; the Folders table shows all folders, only
+  those with no unit yet, or only those with one. Default kept size up to
   4000 px long edge at JPEG 0.92; admin can choose "keep originals". EXIF
   orientation and camera date are read. Resumable uploads, 3 at a time, with
   progress and retry; only kept photos are uploaded. Storage sits behind one

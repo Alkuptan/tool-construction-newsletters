@@ -173,3 +173,13 @@ Plan: `docs/plans/006-link-photo-to-units.md`. No database change.
 - Checked: 121 unit tests (new: the owner's examples), 25 screen tests.
 
 Next: hand-over items (see PROJECT.md "Graduation triggers").
+
+## 2026-12-15 — photos: assign from the check lists, with filters
+
+- On Photos, a unit with no photos can be given a folder right from the
+  "In the Excel, no photos" list, and an unmatched folder its unit(s) from
+  "In the photos, not in the Excel". Unit choice is now a type-to-filter box
+  (several codes at once). Filters on both lists (and by project) and on the
+  Folders table (all / no unit yet / with a unit). No database change.
+
+Next: owner's feedback.
