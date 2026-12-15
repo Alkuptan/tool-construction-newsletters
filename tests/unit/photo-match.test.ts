@@ -132,3 +132,43 @@ describe("zeros at the front of a number (owner's rule, 2026-12-15)", () => {
     expect(unitKeyNoZeros("K5-00-1")).toBe("K501");
   });
 });
+
+describe("a folder named like a project (owner's rule, 2026-12-15)", () => {
+  const two = [
+    // the same loose code in two projects: only the folder can tell them apart
+    { id: "shores", unit_code: "FS-03", project: "Fanadir Shores" },
+    {
+      id: "seafront",
+      unit_code: "FS03",
+      project: "Fanadir Seafront",
+      projectKeys: ["fanadirseafront", "fsf"],
+    },
+    { id: "k6", unit_code: "K6-101", project: "Kamaran K6" },
+    { id: "other", unit_code: "FS0-2-2", project: "Fanadir Seafront" },
+  ];
+
+  it("its units win when a code could be in two projects", () => {
+    const m = matchFolders(two, [
+      f("Units/fanadir shores/fs-3/1.jpg"),
+      f("Units/FSF/fs-03/1.jpg"),
+      f("Units/fs-3/1.jpg"),
+    ]);
+    expect(Object.fromEntries(m.map((g) => [g.dir, g.unitIds]))).toEqual({
+      "Units/fanadir shores/fs-3": ["shores"],
+      "Units/FSF/fs-03": ["seafront"],
+      // no project folder: FS-03 and FS03 are both possible, so neither
+      "Units/fs-3": [],
+    });
+  });
+
+  it("falls back to all units when its own project has no such unit", () => {
+    const [g] = matchFolders(two, [f("Fanadir Shores/K6-101/1.jpg")]);
+    expect(g!.unitIds).toEqual(["k6"]);
+  });
+
+  it("fs0-2-2 is not fs-03: FS0 is not FS", () => {
+    const [g] = matchFolders(two, [f("fanadir seafront/fs0-2-2/1.jpg")]);
+    expect(g!.unitIds).toEqual(["other"]);
+    expect(unitKeyNoZeros("FS0-2-2")).not.toBe(unitKeyNoZeros("FS-03"));
+  });
+});

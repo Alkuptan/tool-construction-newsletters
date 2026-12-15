@@ -163,4 +163,13 @@ Plan: `docs/plans/006-link-photo-to-units.md`. No database change.
   are tried first; a loose name two units share matches neither.
 - Checked: 118 unit tests (new: the owner's examples), 25 screen tests.
 
+## 2026-12-15 — Photo folders: the project folder helps
+
+- A folder named like a project or alias (`Units/fanadir shores/fs-3`,
+  `Units/FSF/…`) makes that project's units win; a code two projects share
+  goes to the folder's project. If its project has no such unit, all units
+  are tried (a "Kamaran" folder can hold K6 units). `FS0-…` and `FS-…` stay
+  different units.
+- Checked: 121 unit tests (new: the owner's examples), 25 screen tests.
+
 Next: hand-over items (see PROJECT.md "Graduation triggers").
