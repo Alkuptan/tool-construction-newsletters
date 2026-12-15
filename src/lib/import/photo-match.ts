@@ -4,13 +4,22 @@
 // - A folder named like a unit (any level, deepest first) gives all its
 //   photos to that unit. Loose: `GV63` = `GV-63`, and zeros at the front of
 //   a number do not count: `FW-1A` = `FW-01A` (but `K5-0-1-2` keeps its 0).
+// - A folder above named like a project (name or alias, e.g.
+//   `Units/fanadir shores/fs-3`) makes that project's units win: they are
+//   tried first, then all units (owner's rule, 2026-12-15).
 // - A shared name — `NB-064A-B`, `NB-064A&B`, `NB-064 A,B`, `NB-064A-B-C` —
 //   gives the photos to each of those units (owner's rule, 2026-12-14).
 // - In a folder that matches nothing, each photo's own name is tried
 //   (`GV-63_1.jpg`, `GV-63 (2).jpg`).
-import { naturalCompare, unitKey, unitKeyLoose, unitKeyNoZeros } from "@/lib/merge";
+import { nameKey, naturalCompare, unitKey, unitKeyLoose, unitKeyNoZeros } from "@/lib/merge";
 
-export type MatchUnit = { id: string; unit_code: string; project: string };
+export type MatchUnit = {
+  id: string;
+  unit_code: string;
+  project: string;
+  /** nameKey of the project's name and aliases (default: of `project`) */
+  projectKeys?: string[];
+};
 
 export type PhotoFile = {
   /** path inside the chosen folder, e.g. "Q3/NB-064A-B/IMG_1.jpg" */
@@ -90,8 +99,35 @@ export function matchFolders<F extends PhotoFile>(
   files: F[],
   manual: Record<string, string | string[]> = {},
 ): FolderMatch<F>[] {
-  const { matchMany } = makeMatcher(units);
+  const all = makeMatcher(units);
   const known = new Set(units.map((u) => u.id));
+  // project name / alias key → a matcher over that project's units only
+  const byProject = new Map<string, MatchUnit[]>();
+  for (const u of units) {
+    for (const k of new Set(u.projectKeys ?? [nameKey(u.project)])) {
+      if (!k) continue;
+      const list = byProject.get(k) ?? [];
+      list.push(u);
+      byProject.set(k, list);
+    }
+  }
+  const projectMatchers = new Map<string, ReturnType<typeof makeMatcher>>();
+  /** The deepest folder named like a project makes its units win. */
+  function matcherFor(dir: string): (name: string) => string[] {
+    const segs = dir.split("/").filter(Boolean);
+    for (let i = segs.length - 1; i >= 0; i--) {
+      const k = nameKey(segs[i]);
+      const list = byProject.get(k);
+      if (!list) continue;
+      if (!projectMatchers.has(k)) projectMatchers.set(k, makeMatcher(list));
+      const inProject = projectMatchers.get(k)!;
+      return (name) => {
+        const ids = inProject.matchMany(name);
+        return ids.length ? ids : all.matchMany(name);
+      };
+    }
+    return all.matchMany;
+  }
   const groups = new Map<string, F[]>();
   for (const f of files) {
     const d = dirOf(f.path);
@@ -110,12 +146,13 @@ export function matchFolders<F extends PhotoFile>(
     if (chosen.length) {
       g.unitIds = chosen;
     } else {
+      const matchMany = matcherFor(dir);
       const segs = dir.split("/").filter(Boolean);
       for (let i = segs.length - 1; i >= 0 && !g.unitIds.length; i--)
         g.unitIds = matchMany(segs[i]!);
     }
     for (const f of list) {
-      const ids = g.unitIds.length ? g.unitIds : matchMany(photoStem(f.path));
+      const ids = g.unitIds.length ? g.unitIds : matcherFor(dir)(photoStem(f.path));
       g.byFile.set(f, ids);
       if (!ids.length) g.looseFiles.push(f);
     }

@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { loadBoard, type BoardUnit } from "./board";
 import { pastStage } from "@/features/cycles/past";
+import { nameKey } from "@/lib/merge/text";
 
 export type { BoardUnit, Stage } from "./board";
 export { STAGE_LABEL } from "./board";
@@ -57,7 +58,7 @@ export async function getUnit(
 }
 
 export type IntakeData = {
-  units: { id: string; unit_code: string; project: string }[];
+  units: { id: string; unit_code: string; project: string; projectKeys: string[] }[];
   /** units that already have at least one photo */
   withPhotos: string[];
   /** source keys of photos already uploaded to this cycle (skipped) */
@@ -83,8 +84,24 @@ export async function getIntakeData(cycle: Cycle): Promise<IntakeData> {
   }
   const { data: s, error } = await supabase.rpc("photo_upload_settings").single();
   if (error) throw error;
+  // a photo folder named like a project or one of its aliases picks its units first
+  const { data: aliases, error: aError } = await supabase
+    .from("project_aliases")
+    .select("project_id, alias");
+  if (aError) throw aError;
+  const aliasesOf = new Map<string, string[]>();
+  for (const a of aliases ?? []) {
+    aliasesOf.set(a.project_id, [...(aliasesOf.get(a.project_id) ?? []), a.alias]);
+  }
   return {
-    units: board.map((u) => ({ id: u.id, unit_code: u.unitCode, project: u.projectName })),
+    units: board.map((u) => ({
+      id: u.id,
+      unit_code: u.unitCode,
+      project: u.projectName,
+      projectKeys: [u.projectName, ...(u.projectId ? (aliasesOf.get(u.projectId) ?? []) : [])]
+        .map(nameKey)
+        .filter(Boolean),
+    })),
     withPhotos: board.filter((u) => u.photos.length).map((u) => u.id),
     uploaded,
     settings: {
