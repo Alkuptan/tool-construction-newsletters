@@ -122,8 +122,9 @@ test("client relations uploads the photographer's folder; shared photos go to bo
 
   // a folder can be given to several units by hand (not uploaded here)
   const mystery = page.getByTestId("folders").getByRole("row").filter({ hasText: "Mystery-9" });
-  await mystery.getByLabel(/^Unit for /).selectOption({ label: `${ONE} — Art Island` });
-  await mystery.getByLabel(/^Unit for /).selectOption({ label: `${NONE} — Art Island` });
+  // several codes typed at once (comma between them), added with Enter
+  await mystery.getByLabel(/^Unit for /).fill(`${ONE}, ${NONE}`);
+  await mystery.getByLabel(/^Unit for /).press("Enter");
   const chosen = mystery.getByTestId("folder-unit");
   await expect(chosen).toHaveText([ONE, NONE]);
   await expect(page.getByTestId("not-in-excel")).not.toContainText("Mystery-9");
@@ -131,6 +132,33 @@ test("client relations uploads the photographer's folder; shared photos go to bo
   await expect(chosen).toHaveText([NONE]);
   await mystery.getByRole("button", { name: "undo" }).click();
   await expect(chosen).toHaveCount(0);
+
+  // filters: only the folders with no unit yet; find a unit with no photos
+  await page.getByLabel("Which folders").selectOption("none");
+  await expect(page.getByTestId("folders").getByRole("row")).toHaveCount(2);
+  await page.getByLabel("Find a unit with no photos").fill(NONE.toLowerCase());
+  await expect(page.getByTestId("no-photos").getByRole("listitem")).toHaveCount(1);
+
+  // a unit with no photos is given a folder from the check list
+  await page.getByLabel(`Folder for ${NONE}`).fill("Site visit/Mystery-9");
+  await page.getByLabel(`Folder for ${NONE}`).press("Enter");
+  await expect(page.getByTestId("no-photos-title")).toContainText("(0)");
+  await page.getByLabel("Which folders").selectOption("some");
+  await expect(mystery.getByTestId("folder-unit")).toHaveText([NONE]);
+
+  // a folder not in the Excel is given its unit from the check list
+  await mystery.getByRole("button", { name: "undo" }).click();
+  await page.getByLabel("Which folders").selectOption("all");
+  await page
+    .getByTestId("not-in-excel")
+    .getByLabel(/^Unit for Site visit\/Mystery-9/)
+    .fill(NONE);
+  await page
+    .getByTestId("not-in-excel")
+    .getByLabel(/^Unit for /)
+    .press("Enter");
+  await expect(mystery.getByTestId("folder-unit")).toHaveText([NONE]);
+  await expect(page.getByTestId("not-in-excel")).not.toContainText("Mystery-9");
 });
 
 test("units list shows frames and stages", async ({ page }) => {
