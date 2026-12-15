@@ -55,9 +55,9 @@ describe("photo matching", () => {
     const [g] = matchFolders(units, [f("GV63/1.jpg")], { GV63: ["z", "x", "z", "nope"] });
     expect(g!.unitIds).toEqual(["z", "x"]);
     expect(g!.byFile.get(g!.files[0]!)).toEqual(["z", "x"]);
-    // an empty choice falls back to the folder's name
+    // an empty choice: the folder was taken off its unit (no unit at all)
     const [h] = matchFolders(units, [f("GV63/1.jpg")], { GV63: [] });
-    expect(h!.unitIds).toEqual(["g"]);
+    expect(h!.unitIds).toEqual([]);
   });
 
   it("photoStem strips extension and counters", () => {

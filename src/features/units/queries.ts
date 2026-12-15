@@ -58,7 +58,18 @@ export async function getUnit(
 }
 
 export type IntakeData = {
-  units: { id: string; unit_code: string; project: string; projectKeys: string[] }[];
+  units: {
+    id: string;
+    unit_code: string;
+    project: string;
+    projectKeys: string[];
+    /** the template's photo frames (Image N), in order */
+    frames: number[];
+    /** frames that already hold a photo */
+    filled: number[];
+    /** photos already on the unit */
+    photoCount: number;
+  }[];
   /** units that already have at least one photo */
   withPhotos: string[];
   /** source keys of photos already uploaded to this cycle (skipped) */
@@ -101,6 +112,13 @@ export async function getIntakeData(cycle: Cycle): Promise<IntakeData> {
       projectKeys: [u.projectName, ...(u.projectId ? (aliasesOf.get(u.projectId) ?? []) : [])]
         .map(nameKey)
         .filter(Boolean),
+      frames: u.template
+        ? [...new Set(u.template.frames.map((f) => f.n))].sort((a, b) => a - b)
+        : [1, 2],
+      filled: Object.keys(u.slots)
+        .map(Number)
+        .sort((a, b) => a - b),
+      photoCount: u.photos.length,
     })),
     withPhotos: board.filter((u) => u.photos.length).map((u) => u.id),
     uploaded,

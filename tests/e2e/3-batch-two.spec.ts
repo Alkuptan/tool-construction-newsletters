@@ -102,15 +102,32 @@ test("client relations uploads the photographer's folder; shared photos go to bo
   await expect(page.getByTestId("intake-summary")).toContainText(
     "4 photos in 3 folders; 3 match a unit",
   );
+  const tab = (name: RegExp) => page.getByRole("tab", { name });
+  const unitCard = (code: string) =>
+    page
+      .getByTestId("unit-card")
+      .filter({ has: page.getByRole("link", { name: code, exact: true }) });
+
+  // the two Units check lists are views of the board
+  await tab(/In the Excel, no photos/).click();
   await expect(page.getByTestId("no-photos")).toContainText(NONE);
   await expect(page.getByTestId("no-photos")).not.toContainText(A);
+  await tab(/not in the Excel/).click();
   await expect(page.getByTestId("not-in-excel")).toContainText("Mystery-9");
-  const shared = page
-    .getByTestId("folders")
-    .getByRole("row")
-    .filter({ hasText: `${A}-B` });
-  await expect(shared).toContainText(A);
-  await expect(shared).toContainText(B);
+  await tab(/All folders/).click();
+  const shared = page.getByTestId("folder-card").filter({ hasText: `${A}-B` });
+  await expect(shared.getByTestId("folder-unit")).toHaveText([A, B]);
+
+  // each unit shows its photos from the laptop; ticked ones fill Image 1 / 2
+  await tab(/All units/).click();
+  await expect(unitCard(A).getByTestId("thumb")).toHaveCount(2);
+  await expect(unitCard(A).getByTestId("thumb").first()).toContainText("Image 1");
+  // drawn when it scrolls into view
+  await unitCard(A).scrollIntoViewIfNeeded();
+  await expect(unitCard(A).locator("img").first()).toBeVisible();
+  await unitCard(A).getByRole("button", { name: "Use 2.jpg" }).click();
+  await expect(page.getByRole("button", { name: "Upload 2 photos" })).toBeVisible();
+  await unitCard(A).getByRole("button", { name: "Use 2.jpg" }).click();
 
   await page.getByRole("button", { name: "Upload 3 photos" }).click();
   await expect(page.getByTestId("upload-progress")).toContainText("3 of 3 done");
@@ -119,46 +136,42 @@ test("client relations uploads the photographer's folder; shared photos go to bo
   await page.getByTestId("photo-folder").setInputFiles(root);
   await expect(page.getByTestId("intake-summary")).toContainText("(3 already uploaded)");
   await expect(page.getByTestId("no-photos-title")).toContainText("(1)");
+  await expect(unitCard(A).getByRole("button", { name: /already uploaded/ })).toHaveCount(2);
 
-  // a folder can be given to several units by hand (not uploaded here)
-  const mystery = page.getByTestId("folders").getByRole("row").filter({ hasText: "Mystery-9" });
-  // several codes typed at once (comma between them), added with Enter
-  await mystery.getByLabel(/^Unit for /).fill(`${ONE}, ${NONE}`);
-  await mystery.getByLabel(/^Unit for /).press("Enter");
-  const chosen = mystery.getByTestId("folder-unit");
-  await expect(chosen).toHaveText([ONE, NONE]);
+  // find
+  await page.getByLabel("Find").fill(NONE.toLowerCase());
+  await expect(page.getByTestId("unit-card")).toHaveCount(1);
+  await page.getByLabel("Find").fill("");
+
+  // a folder not in the Excel gets several units at once (typed, comma between)
+  await tab(/not in the Excel/).click();
+  const mysteryUnit = page.getByLabel("Unit for Site visit/Mystery-9");
+  await mysteryUnit.fill(`${ONE}, ${NONE}`);
+  await mysteryUnit.press("Enter");
   await expect(page.getByTestId("not-in-excel")).not.toContainText("Mystery-9");
+  await tab(/All folders/).click();
+  const mystery = page.getByTestId("folder-card").filter({ hasText: "Mystery-9" });
+  await expect(mystery.getByTestId("folder-unit")).toHaveText([ONE, NONE]);
   await mystery.getByRole("button", { name: `Remove ${ONE} from Site visit/Mystery-9` }).click();
-  await expect(chosen).toHaveText([NONE]);
+  await expect(mystery.getByTestId("folder-unit")).toHaveText([NONE]);
   await mystery.getByRole("button", { name: "undo" }).click();
-  await expect(chosen).toHaveCount(0);
+  await expect(mystery.getByTestId("folder-unit")).toHaveCount(0);
 
-  // filters: only the folders with no unit yet; find a unit with no photos
-  await page.getByLabel("Which folders").selectOption("none");
-  await expect(page.getByTestId("folders").getByRole("row")).toHaveCount(2);
-  await page.getByLabel("Find a unit with no photos").fill(NONE.toLowerCase());
-  await expect(page.getByTestId("no-photos").getByRole("listitem")).toHaveCount(1);
-
-  // a unit with no photos is given a folder from the check list
+  // a unit with no photos is given a folder from its card
+  await tab(/In the Excel, no photos/).click();
   await page.getByLabel(`Folder for ${NONE}`).fill("Site visit/Mystery-9");
   await page.getByLabel(`Folder for ${NONE}`).press("Enter");
   await expect(page.getByTestId("no-photos-title")).toContainText("(0)");
-  await page.getByLabel("Which folders").selectOption("some");
-  await expect(mystery.getByTestId("folder-unit")).toHaveText([NONE]);
+  await tab(/Photos to upload/).click();
+  await expect(unitCard(NONE).getByTestId("unit-status")).toHaveText("Photos to upload");
 
-  // a folder not in the Excel is given its unit from the check list
-  await mystery.getByRole("button", { name: "undo" }).click();
-  await page.getByLabel("Which folders").selectOption("all");
-  await page
-    .getByTestId("not-in-excel")
-    .getByLabel(/^Unit for Site visit\/Mystery-9/)
-    .fill(NONE);
-  await page
-    .getByTestId("not-in-excel")
-    .getByLabel(/^Unit for /)
-    .press("Enter");
-  await expect(mystery.getByTestId("folder-unit")).toHaveText([NONE]);
-  await expect(page.getByTestId("not-in-excel")).not.toContainText("Mystery-9");
+  // a folder can be taken off a unit from the unit's card
+  await tab(/All units/).click();
+  await unitCard(B)
+    .getByRole("button", { name: `Take Site visit/${A}-B off ${B}` })
+    .click();
+  await tab(/All folders/).click();
+  await expect(shared.getByTestId("folder-unit")).toHaveText([A]);
 });
 
 test("units list shows frames and stages", async ({ page }) => {

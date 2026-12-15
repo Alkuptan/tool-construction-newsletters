@@ -98,7 +98,8 @@ export function dirOf(path: string): string {
 /**
  * Group the chosen photos by folder and match each folder (or photo) to
  * units. `manual` maps a folder path to the unit(s) chosen by hand, which
- * replace what the folder name matched.
+ * replace what the folder name matched; an empty list means "no unit" (the
+ * folder was taken off the unit its name matched).
  */
 export function matchFolders<F extends PhotoFile>(
   units: MatchUnit[],
@@ -149,16 +150,18 @@ export function matchFolders<F extends PhotoFile>(
     const chosen = [...new Set(Array.isArray(picked) ? picked : picked ? [picked] : [])].filter(
       (id) => known.has(id),
     );
+    // an empty list chosen by hand: the folder was taken off its unit(s)
+    const none = Array.isArray(picked) && picked.length === 0;
     if (chosen.length) {
       g.unitIds = chosen;
-    } else {
+    } else if (!none) {
       const matchMany = matcherFor(dir);
       const segs = dir.split("/").filter(Boolean);
       for (let i = segs.length - 1; i >= 0 && !g.unitIds.length; i--)
         g.unitIds = matchMany(segs[i]!);
     }
     for (const f of list) {
-      const ids = g.unitIds.length ? g.unitIds : matcherFor(dir)(photoStem(f.path));
+      const ids = g.unitIds.length ? g.unitIds : none ? [] : matcherFor(dir)(photoStem(f.path));
       g.byFile.set(f, ids);
       if (!ids.length) g.looseFiles.push(f);
     }
