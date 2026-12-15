@@ -155,4 +155,12 @@ Plan: `docs/plans/006-link-photo-to-units.md`. No database change.
   matched one. Its photos upload once and are used for each unit.
 - Checked: 116 unit tests, 23 database role checks, 25 screen tests.
 
+## 2026-12-15 — Photo names: zeros at the front of a number do not count
+
+- Photo folders and names, "Also use for…" and the Units check lists now
+  match `fw-1a` to `FW-01A` and `nb-64a` to `NB-064A`; a number that is only
+  0 still counts (`K5-0-1-2` is not `K5-1-2`). Exact and dash-free matches
+  are tried first; a loose name two units share matches neither.
+- Checked: 118 unit tests (new: the owner's examples), 25 screen tests.
+
 Next: hand-over items (see PROJECT.md "Graduation triggers").
