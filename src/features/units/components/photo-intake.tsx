@@ -6,7 +6,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Download, FolderOpen, Upload } from "lucide-react";
+import { Download, FolderOpen, Upload, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,7 +29,7 @@ export function PhotoIntake({ cycleId, data }: { cycleId: string; data: IntakeDa
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<Picked[]>([]);
-  const [manual, setManual] = useState<Record<string, string>>({});
+  const [manual, setManual] = useState<Record<string, string[]>>({});
   const [states, setStates] = useState<UploadState[]>([]);
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [running, setRunning] = useState(false);
@@ -213,7 +213,8 @@ export function PhotoIntake({ cycleId, data }: { cycleId: string; data: IntakeDa
           <CardHeader>
             <CardTitle>3. Folders</CardTitle>
             <CardDescription>
-              A folder that matched nothing can be given to a unit by hand.
+              Choose the unit(s) for each folder: a folder can go to several units (its photos are
+              used for each), and a unit can be taken off with ×.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -235,54 +236,78 @@ export function PhotoIntake({ cycleId, data }: { cycleId: string; data: IntakeDa
                       </TableCell>
                       <TableCell className="text-right">{g.files.length}</TableCell>
                       <TableCell className="whitespace-normal">
-                        {g.unitIds.length ? (
-                          <span className="flex flex-wrap gap-1">
-                            {g.unitIds.map((id) => (
-                              <Badge key={id} variant="secondary">
-                                {unitById.get(id)?.unit_code}
-                              </Badge>
-                            ))}
-                            {manual[g.dir] ? (
+                        <span className="flex flex-wrap items-center gap-1">
+                          {g.unitIds.map((id) => (
+                            <Badge
+                              key={id}
+                              variant="secondary"
+                              className="gap-1"
+                              data-testid="folder-unit"
+                            >
+                              {unitById.get(id)?.unit_code}
                               <button
                                 type="button"
-                                className="text-xs text-muted-foreground underline"
+                                aria-label={`Remove ${unitById.get(id)?.unit_code} from ${g.dir || "the top folder"}`}
+                                className="hover:text-destructive"
                                 onClick={() =>
                                   setManual((m) => {
                                     const next = { ...m };
-                                    delete next[g.dir];
+                                    const left = g.unitIds.filter((u) => u !== id);
+                                    if (left.length) next[g.dir] = left;
+                                    // nothing left: back to what the name matched
+                                    else delete next[g.dir];
                                     return next;
                                   })
                                 }
                               >
-                                undo
+                                <X className="size-3" />
                               </button>
-                            ) : null}
-                          </span>
-                        ) : (
-                          <span className="flex flex-wrap items-center gap-2">
-                            {byName ? (
-                              <span className="text-xs text-muted-foreground">
-                                {byName} matched by photo name
-                              </span>
-                            ) : null}
+                            </Badge>
+                          ))}
+                          {!g.unitIds.length && byName ? (
+                            <span className="text-xs text-muted-foreground">
+                              {byName} matched by photo name
+                            </span>
+                          ) : null}
+                          {g.unitIds.length < 26 ? (
                             <select
                               aria-label={`Unit for ${g.dir || "the top folder"}`}
                               className="h-8 rounded-md border bg-background px-2 text-sm"
                               value=""
-                              onChange={(e) =>
-                                e.target.value &&
-                                setManual((m) => ({ ...m, [g.dir]: e.target.value }))
+                              onChange={(e) => {
+                                const id = e.target.value;
+                                if (!id) return;
+                                setManual((m) => ({ ...m, [g.dir]: [...g.unitIds, id] }));
+                              }}
+                            >
+                              <option value="">
+                                {g.unitIds.length ? "Add another unit…" : "Choose unit…"}
+                              </option>
+                              {data.units
+                                .filter((u) => !g.unitIds.includes(u.id))
+                                .map((u) => (
+                                  <option key={u.id} value={u.id}>
+                                    {u.unit_code} — {u.project}
+                                  </option>
+                                ))}
+                            </select>
+                          ) : null}
+                          {manual[g.dir] ? (
+                            <button
+                              type="button"
+                              className="text-xs text-muted-foreground underline"
+                              onClick={() =>
+                                setManual((m) => {
+                                  const next = { ...m };
+                                  delete next[g.dir];
+                                  return next;
+                                })
                               }
                             >
-                              <option value="">Choose unit…</option>
-                              {data.units.map((u) => (
-                                <option key={u.id} value={u.id}>
-                                  {u.unit_code} — {u.project}
-                                </option>
-                              ))}
-                            </select>
-                          </span>
-                        )}
+                              undo
+                            </button>
+                          ) : null}
+                        </span>
                       </TableCell>
                     </TableRow>
                   );

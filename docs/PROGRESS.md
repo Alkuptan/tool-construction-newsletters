@@ -148,4 +148,11 @@ Plan: `docs/plans/006-link-photo-to-units.md`. No database change.
 - Checked: 115 unit tests, 23 database role checks, 25 screen tests (new:
   link a photo to a unit with none; it fills Image 1 there).
 
+## 2026-12-15 — A photo folder for several units
+
+- **Photos → 3. Folders:** a folder can be given to several units by hand
+  (tags with ×, "Add another unit…", undo), also when its name already
+  matched one. Its photos upload once and are used for each unit.
+- Checked: 116 unit tests, 23 database role checks, 25 screen tests.
+
 Next: hand-over items (see PROJECT.md "Graduation triggers").
