@@ -6,6 +6,7 @@ import {
   photoStem,
   resolveUnitCodes,
 } from "@/lib/import/photo-match";
+import { unitKeyNoZeros } from "@/lib/merge";
 
 const units = [
   { id: "a", unit_code: "NB-064A", project: "New Bay" },
@@ -99,5 +100,35 @@ describe("unit codes typed by hand", () => {
     });
     expect(resolveUnitCodes("NB-064 A,B", units).unitIds).toEqual(["a", "b"]);
     expect(resolveUnitCodes("  ", units)).toEqual({ unitIds: [], unknown: [] });
+  });
+});
+
+describe("zeros at the front of a number (owner's rule, 2026-12-15)", () => {
+  const more = [
+    { id: "fw1a", unit_code: "FW-01A", project: "Fairway" },
+    { id: "fw2b", unit_code: "FW-02B", project: "Fairway" },
+    { id: "k5", unit_code: "K5-0-1-2", project: "Kamaran" },
+    { id: "nb", unit_code: "NB-064A", project: "New Bay" },
+  ];
+
+  it("ignores them: fw-1a is FW-01A, nb-64a is NB-064A", () => {
+    expect(unitKeyNoZeros("fw-1a")).toBe(unitKeyNoZeros("FW-01A"));
+    const m = matchFolders(more, [
+      f("Units/fairway sf/fw-1a/1.jpg"),
+      f("Units/fairway sf/fw-2b/1.jpg"),
+      f("nb-64a/1.jpg"),
+    ]);
+    expect(Object.fromEntries(m.map((g) => [g.dir, g.unitIds]))).toEqual({
+      "Units/fairway sf/fw-1a": ["fw1a"],
+      "Units/fairway sf/fw-2b": ["fw2b"],
+      "nb-64a": ["nb"],
+    });
+  });
+
+  it("keeps a number that is only 0: K5-0-1-2 is not K5-1-2", () => {
+    expect(unitKeyNoZeros("K5-0-1-2")).toBe("K5012");
+    expect(resolveUnitCodes("k5-0-1-2", more).unitIds).toEqual(["k5"]);
+    expect(resolveUnitCodes("K5-1-2", more)).toEqual({ unitIds: [], unknown: ["K5-1-2"] });
+    expect(unitKeyNoZeros("K5-00-1")).toBe("K501");
   });
 });

@@ -183,7 +183,10 @@ Full text: `Kickoff pack/KICKOFF-BRIEF.md` §6. The firm points:
   can swap in server conversion later.
 - **M4 Photos** — per-unit picking, or bulk: choose the photographer's whole
   folder (Edge/Chrome), the tool matches folders to units and the user
-  confirms; subfolders are opened only when needed. One folder or photo can
+  confirms; subfolders are opened only when needed. Matching is loose:
+  case, spaces and dashes do not count (`GV63` = `GV-63`), nor do zeros at the
+  front of a number (`FW-1A` = `FW-01A`), but a number that is only 0 does
+  (`K5-0-1-2` ≠ `K5-1-2`; owner's rule, 2026-12-15). One folder or photo can
   belong to several units: a name ending in letters joined by `-`, `&`, `,`
   or `+` names each of them (`NB-064A-B` → NB-064A and NB-064B; owner's rule,
   2026-12-14), and the photo is shown for every unit the Excel has. Photo

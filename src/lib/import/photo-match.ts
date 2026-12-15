@@ -2,12 +2,13 @@
 // v1.0 matched them (`match`, `matchMany`, `checkLists`). Pure TypeScript.
 //
 // - A folder named like a unit (any level, deepest first) gives all its
-//   photos to that unit. Loose: `GV63` = `GV-63`.
+//   photos to that unit. Loose: `GV63` = `GV-63`, and zeros at the front of
+//   a number do not count: `FW-1A` = `FW-01A` (but `K5-0-1-2` keeps its 0).
 // - A shared name — `NB-064A-B`, `NB-064A&B`, `NB-064 A,B`, `NB-064A-B-C` —
 //   gives the photos to each of those units (owner's rule, 2026-12-14).
 // - In a folder that matches nothing, each photo's own name is tried
 //   (`GV-63_1.jpg`, `GV-63 (2).jpg`).
-import { naturalCompare, unitKey, unitKeyLoose } from "@/lib/merge";
+import { naturalCompare, unitKey, unitKeyLoose, unitKeyNoZeros } from "@/lib/merge";
 
 export type MatchUnit = { id: string; unit_code: string; project: string };
 
@@ -38,15 +39,23 @@ export type CheckLists = {
 export function makeMatcher(units: MatchUnit[]) {
   const byKey = new Map<string, string>();
   const byLoose = new Map<string, string | null>();
+  const byNoZeros = new Map<string, string | null>();
   for (const u of units) {
     const k = unitKey(u.unit_code);
     if (!k || byKey.has(k)) continue;
     byKey.set(k, u.id);
     const l = unitKeyLoose(u.unit_code);
     byLoose.set(l, byLoose.has(l) ? null : u.id);
+    const z = unitKeyNoZeros(u.unit_code);
+    byNoZeros.set(z, byNoZeros.has(z) ? null : u.id);
   }
+  // exact first, then without dashes, then without leading zeros; a looser
+  // key two units share matches neither (null)
   const one = (name: string): string | null =>
-    byKey.get(unitKey(name)) ?? byLoose.get(unitKeyLoose(name)) ?? null;
+    byKey.get(unitKey(name)) ??
+    byLoose.get(unitKeyLoose(name)) ??
+    byNoZeros.get(unitKeyNoZeros(name)) ??
+    null;
 
   /** The units a folder or photo name stands for (none, one, or several). */
   function matchMany(name: string): string[] {

@@ -18,6 +18,18 @@ export function unitKey(value: unknown): string {
     .replace(/^-|-$/g, "");
 }
 
+/**
+ * The loosest unit key, for matching photo folders and names: no dashes, and
+ * zeros at the front of a number dropped (`FW-1A` = `FW-01A`, `NB-64A` =
+ * `NB-064A`). A number that is only 0 is kept (`K5-0-1-2` stays `K5012`, so
+ * `K5-1-2` does not match it). Owner's rule, 2026-12-15.
+ */
+export function unitKeyNoZeros(value: unknown): string {
+  return unitKey(value)
+    .replace(/(^|\D)0+(?=\d)/g, "$1")
+    .replace(/-/g, "");
+}
+
 /** A unit code with no dashes at all, for looser matching (`GV63` = `GV-63`). */
 export function unitKeyLoose(value: unknown): string {
   return unitKey(value).replace(/-/g, "");
