@@ -183,3 +183,13 @@ Next: hand-over items (see PROJECT.md "Graduation triggers").
   Folders table (all / no unit yet / with a unit). No database change.
 
 Next: owner's feedback.
+
+## 2026-12-15 — Photos becomes a unit board (after Extra Works Hub)
+
+- Photos rebuilt: connect the photographer's folder once (remembered), each
+  unit is a card with its photos as thumbnails straight from the laptop, tick
+  the ones to use (each shows the Image frame it fills), give folders to
+  units or units to folders anywhere, five views with find and project
+  filters, upload only what is ticked. All matching rules kept. Plan 007.
+
+Next: owner tries it on the real quarter's folder.

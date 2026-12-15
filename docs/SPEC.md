@@ -201,7 +201,16 @@ Full text: `Kickoff pack/KICKOFF-BRIEF.md` §6. The firm points:
   from its row or from the Folders table, by typing (the list narrows as you
   type; several codes with commas) or picking. Each list can be searched; the
   no-photos list by project too; the Folders table shows all folders, only
-  those with no unit yet, or only those with one. Default kept size up to
+  those with no unit yet, or only those with one. **Unit board** (owner's
+  choice, 2026-12-15, after Extra Works Hub's photo picker): the folder is
+  connected once and remembered by the browser (Edge/Chrome; "choose a folder
+  just this once" stays for other browsers), up to 5,000 photos; every unit is
+  a card with its photos as thumbnails drawn from the laptop (nothing is
+  uploaded before Upload); untick a photo to leave it out; ticked photos show
+  the Image frame they will fill; a folder can be taken off a unit (it then
+  goes to no unit; undo goes back to the name's match). Views: all units, no
+  photos, photos to upload, all folders, not in the Excel; find and project
+  filters on every view. Default kept size up to
   4000 px long edge at JPEG 0.92; admin can choose "keep originals". EXIF
   orientation and camera date are read. Resumable uploads, 3 at a time, with
   progress and retry; only kept photos are uploaded. Storage sits behind one
@@ -221,19 +230,19 @@ Full text: `Kickoff pack/KICKOFF-BRIEF.md` §6. The firm points:
 Eleven screens. All are laptop screens (Edge/Chrome); the bulk photo folder needs
 a desktop browser. Phones can view but are not a target.
 
-| #   | Screen              | Who                            | What it shows / does                                                                                                                                  |
-| --- | ------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Home**            | everyone except designer       | this cycle's progress by stage and project, things needing attention, storage use (admin) — the **8am screen** for admin, client relations and viewer |
-| 2   | **Import**          | admin                          | upload the Excel → preview of changes → apply                                                                                                         |
-| 3   | **Units**           | admin, CR, viewer              | the cycle's units, filters (stage, project, missing photos, problems), select many → generate / download ZIP / make drafts                            |
-| 4   | **Unit page**       | admin, CR, viewer              | data, photo slots with a picker (swap, replace), use a photo for other units too, newsletter files and stage, clients, send button                    |
-| 5   | **Photo intake**    | admin, CR                      | bulk folder matching (a folder can be given to several units by hand) and the upload queue with progress                                              |
-| 6   | **Templates**       | admin, designer (viewer reads) | per project: upload a new version, check report, preview, set the active version — the **8am screen** for designers                                   |
-| 7   | **Projects**        | admin                          | aliases, unit pattern, template, this cycle's project figures                                                                                         |
-| 8   | **Clients**         | admin, CR (viewer reads)       | unit → owner emails, with a sheet upload                                                                                                              |
-| 9   | **Converted files** | admin, CR                      | drop the PDF/JPEGs here; shows what matched and what didn't                                                                                           |
-| 10  | **Users**           | admin                          | invite links, roles, deactivate                                                                                                                       |
-| 11  | **Past cycles**     | admin, CR, viewer              | closed and archived quarters, read only: units, last stage, sent date, PDF/JPEG, chosen photos, Excel data; PDFs as a ZIP                             |
+| #   | Screen              | Who                            | What it shows / does                                                                                                                                     |
+| --- | ------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Home**            | everyone except designer       | this cycle's progress by stage and project, things needing attention, storage use (admin) — the **8am screen** for admin, client relations and viewer    |
+| 2   | **Import**          | admin                          | upload the Excel → preview of changes → apply                                                                                                            |
+| 3   | **Units**           | admin, CR, viewer              | the cycle's units, filters (stage, project, missing photos, problems), select many → generate / download ZIP / make drafts                               |
+| 4   | **Unit page**       | admin, CR, viewer              | data, photo slots with a picker (swap, replace), use a photo for other units too, newsletter files and stage, clients, send button                       |
+| 5   | **Photo intake**    | admin, CR                      | unit board: the folder connected once, each unit's photos as thumbnails from the laptop (tick the ones to use), folders ↔ units by hand, filters, upload |
+| 6   | **Templates**       | admin, designer (viewer reads) | per project: upload a new version, check report, preview, set the active version — the **8am screen** for designers                                      |
+| 7   | **Projects**        | admin                          | aliases, unit pattern, template, this cycle's project figures                                                                                            |
+| 8   | **Clients**         | admin, CR (viewer reads)       | unit → owner emails, with a sheet upload                                                                                                                 |
+| 9   | **Converted files** | admin, CR                      | drop the PDF/JPEGs here; shows what matched and what didn't                                                                                              |
+| 10  | **Users**           | admin                          | invite links, roles, deactivate                                                                                                                          |
+| 11  | **Past cycles**     | admin, CR, viewer              | closed and archived quarters, read only: units, last stage, sent date, PDF/JPEG, chosen photos, Excel data; PDFs as a ZIP                                |
 
 ## Explicitly OUT of scope for v1
 
